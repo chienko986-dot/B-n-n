@@ -1,7 +1,6 @@
 USE website_ban_do_an;
 
 SET NAMES utf8mb4;
-
 ALTER TABLE DONHANG
     ADD COLUMN ma_don        VARCHAR(30)  NULL AFTER id,
     ADD COLUMN ho_ten        VARCHAR(150) NULL AFTER ma_don,
