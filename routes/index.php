@@ -24,6 +24,11 @@ match ($action) {
     'checkout'              => (new CheckoutController)->index(),
     'checkout-post'         => $isPost ? (new CheckoutController)->placeOrder() : redirect_to(BASE_URL . '?action=cart'),
     'order-success'         => (new CheckoutController)->success(),
+    'order-detail'          => (new CheckoutController)->detail(),
+
+    'vnpay-return'          => (new PaymentController)->vnpayReturn(),
+    'vnpay-ipn'             => (new PaymentController)->vnpayIpn(),
+    'vnpay-pay'             => (new PaymentController)->payAgain(),
 
     // ---------- QUẢN TRỊ VIÊN (ADMIN) ----------
     'admin'                 => (new AdminController)->dashboard(),

@@ -13,6 +13,7 @@ $trangThai = [
 $thanhToan = [
     'tien_mat'     => ['Thanh toán khi nhận hàng (COD)', 'bi-truck'],
     'chuyen_khoan' => ['Chuyển khoản ngân hàng', 'bi-bank'],
+    'vnpay'        => ['Thanh toán online qua VNPay', 'bi-credit-card-2-front'],
 ];
 
 $status     = $don ? ($trangThai[$don['trang_thai']] ?? $trangThai['cho_xac_nhan']) : null;
@@ -138,10 +139,25 @@ $tong       = $don ? (float) $don['tong_thanh_toan'] : 0;
                                     <?= htmlspecialchars($phuongThuc[0], ENT_QUOTES, 'UTF-8') ?>
                                     <?php if (($don['trang_thai_thanh_toan'] ?? '') === 'da_tt'): ?>
                                         <span class="status-badge status-success">Đã thanh toán</span>
+                                    <?php else: ?>
+                                        <span class="status-badge status-warning">Chưa thanh toán</span>
                                     <?php endif; ?>
                                 </strong>
                             </div>
                         </li>
+                        <?php if (($don['phuong_thuc'] ?? '') === 'vnpay'): ?>
+                            <li>
+                                <i class="bi bi-hash"></i>
+                                <div>
+                                    <small>Mã giao dịch VNPay</small>
+                                    <strong>
+                                        <?= !empty($don['ma_giao_dich'])
+                                            ? htmlspecialchars((string) $don['ma_giao_dich'], ENT_QUOTES, 'UTF-8')
+                                            : 'Chưa có' ?>
+                                    </strong>
+                                </div>
+                            </li>
+                        <?php endif; ?>
                         <?php if (!empty($don['ghi_chu'])): ?>
                             <li>
                                 <i class="bi bi-sticky"></i>
@@ -201,6 +217,11 @@ $tong       = $don ? (float) $don['tong_thanh_toan'] : 0;
             </div>
 
             <div class="success-actions">
+                <?php if (($don['phuong_thuc'] ?? '') === 'vnpay' && ($don['trang_thai_thanh_toan'] ?? '') !== 'da_tt'): ?>
+                    <a href="<?= BASE_URL ?>?action=vnpay-pay&ma_don=<?= urlencode($don['ma_don']) ?>" class="btn btn-brand btn-lg">
+                        <i class="bi bi-arrow-repeat"></i> Thanh toán lại qua VNPay
+                    </a>
+                <?php endif; ?>
                 <a href="<?= BASE_URL ?>#thuc-don" class="btn btn-brand btn-lg">
                     <i class="bi bi-bowl-hot"></i> Tiếp tục mua hàng
                 </a>

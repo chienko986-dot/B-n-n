@@ -24,6 +24,8 @@ $trangThai = [
     'huy'          => ['Đã hủy', 'bi-x-circle-fill', 'danger'],
 ];
 $status = $trangThai[$don['trang_thai']] ?? $trangThai['cho_xac_nhan'];
+$phuongThuc = $don['phuong_thuc'] ?? 'tien_mat';
+$daThanhToan = ($don['trang_thai_thanh_toan'] ?? '') === 'da_tt';
 ?>
 
 <section class="section shop-page">
@@ -138,10 +140,30 @@ $status = $trangThai[$don['trang_thai']] ?? $trangThai['cho_xac_nhan'];
                     <strong><?= format_price($tong) ?></strong>
                 </div>
 
-                <p class="summary-note">
-                    <i class="bi bi-cash-coin"></i>
-                    Thanh toán khi nhận hàng.
-                </p>
+                <?php if ($phuongThuc === 'vnpay'): ?>
+                    <p class="summary-note">
+                        <i class="bi <?= $daThanhToan ? 'bi-credit-card-2-front' : 'bi-exclamation-circle' ?>"></i>
+                        <?php if ($daThanhToan): ?>
+                            Đã thanh toán online qua VNPay
+                            <?php if (!empty($don['ma_giao_dich'])): ?>
+                                · Mã giao dịch <?= htmlspecialchars((string) $don['ma_giao_dich'], ENT_QUOTES, 'UTF-8') ?>
+                            <?php endif; ?>
+                        <?php else: ?>
+                            Bạn chưa hoàn tất thanh toán online.
+                            <a href="<?= BASE_URL ?>?action=vnpay-pay&ma_don=<?= urlencode($don['ma_don']) ?>" class="fw-bold">Thanh toán lại</a>.
+                        <?php endif; ?>
+                    </p>
+                <?php elseif ($phuongThuc === 'chuyen_khoan'): ?>
+                    <p class="summary-note">
+                        <i class="bi bi-bank"></i>
+                        Chuyển khoản ngân hàng. Đơn hàng sẽ được xác nhận sau khi đối soát thanh toán.
+                    </p>
+                <?php else: ?>
+                    <p class="summary-note">
+                        <i class="bi bi-cash-coin"></i>
+                        Thanh toán khi nhận hàng.
+                    </p>
+                <?php endif; ?>
             </div>
         </div>
 

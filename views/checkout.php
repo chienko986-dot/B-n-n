@@ -13,6 +13,7 @@
 $errors = $errors ?? [];
 $old    = $old ?? [];
 $flash  = get_flash();
+$vnpayEnabled = $vnpayEnabled ?? VnpayModel::isConfigured();
 ?>
 
 <section class="section shop-page">
@@ -73,6 +74,7 @@ $flash  = get_flash();
         <?php endif; ?>
 
         <form method="post" action="<?= BASE_URL ?>?action=checkout-post" class="checkout-form" novalidate>
+            <input type="hidden" name="_csrf_token" value="<?= htmlspecialchars(csrf_token(), ENT_QUOTES, 'UTF-8') ?>">
 
             <div class="checkout-layout">
 
@@ -148,13 +150,27 @@ $flash  = get_flash();
                     <div class="payment-box">
                         <span class="payment-title"><i class="bi bi-cash-coin"></i> Hình thức thanh toán</span>
                         <label class="payment-option">
-                            <input type="radio" name="thanh_toan" value="tien_mat" checked>
+                            <input type="radio" name="thanh_toan" value="tien_mat"
+                                <?= ($old['thanh_toan'] ?? 'tien_mat') === 'tien_mat' ? 'checked' : '' ?>>
                             <span><i class="bi bi-truck"></i> Thanh toán khi nhận hàng (COD)</span>
                         </label>
                         <label class="payment-option">
-                            <input type="radio" name="thanh_toan" value="chuyen_khoan">
+                            <input type="radio" name="thanh_toan" value="chuyen_khoan"
+                                <?= ($old['thanh_toan'] ?? '') === 'chuyen_khoan' ? 'checked' : '' ?>>
                             <span><i class="bi bi-bank"></i> Chuyển khoản ngân hàng</span>
                         </label>
+                        <?php if (!empty($vnpayEnabled)): ?>
+                            <label class="payment-option">
+                                <input type="radio" name="thanh_toan" value="vnpay"
+                                    <?= ($old['thanh_toan'] ?? '') === 'vnpay' ? 'checked' : '' ?>>
+                                <span><i class="bi bi-credit-card-2-front"></i> Thanh toán online qua VNPay</span>
+                            </label>
+                            <small class="text-muted d-block mt-2">
+                                <i class="bi bi-info-circle me-1"></i>
+                                Bạn sẽ được chuyển đến trang thanh toán an toàn của VNPay.
+                            </small>
+                        <?php endif; ?>
+                        <?= field_error($errors, 'thanh_toan') ?>
                     </div>
                 </div>
 

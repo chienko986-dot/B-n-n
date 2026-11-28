@@ -201,9 +201,32 @@
                 <div class="d-flex justify-content-between mb-2">
                     <span class="text-muted">Phương thức:</span>
                     <strong class="text-dark">
-                        <?= ($order['phuong_thuc'] ?? '') === 'chuyen_khoan' ? 'Chuyển khoản ngân hàng' : 'Tiền mặt khi nhận hàng (COD)' ?>
+                        <?php
+                        $phuongThuc = $order['phuong_thuc'] ?? '';
+                        echo htmlspecialchars(match ($phuongThuc) {
+                            'vnpay'        => 'Thanh toán online qua VNPay',
+                            'chuyen_khoan' => 'Chuyển khoản ngân hàng',
+                            default        => 'Tiền mặt khi nhận hàng (COD)',
+                        }, ENT_QUOTES, 'UTF-8');
+                        ?>
                     </strong>
                 </div>
+                <?php if ($phuongThuc === 'vnpay'): ?>
+                    <div class="d-flex justify-content-between mb-2">
+                        <span class="text-muted">Mã giao dịch:</span>
+                        <strong class="text-dark">
+                            <?= !empty($order['ma_giao_dich'])
+                                ? htmlspecialchars((string) $order['ma_giao_dich'], ENT_QUOTES, 'UTF-8')
+                                : 'Chưa có' ?>
+                        </strong>
+                    </div>
+                    <?php if (!empty($order['ngan_hang'])): ?>
+                        <div class="d-flex justify-content-between mb-2">
+                            <span class="text-muted">Ngân hàng / ví:</span>
+                            <strong class="text-dark"><?= htmlspecialchars((string) $order['ngan_hang'], ENT_QUOTES, 'UTF-8') ?></strong>
+                        </div>
+                    <?php endif; ?>
+                <?php endif; ?>
                 <div class="d-flex justify-content-between mb-2">
                     <span class="text-muted">Tình trạng:</span>
                     <?php if (($order['trang_thai_tt'] ?? '') === 'da_tt'): ?>
