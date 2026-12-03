@@ -254,10 +254,20 @@ class OrderModel extends BaseModel
         }
 
         if ($this->hasColumn('donhang', 'ma_don')) {
-            $stmt = $this->pdo->prepare("SELECT * FROM donhang WHERE ma_don = ? LIMIT 1");
+            $stmt = $this->pdo->prepare(
+                "SELECT dh.*, tt.phuong_thuc, tt.trang_thai AS trang_thai_tt, tt.ngay_thanh_toan
+                 FROM donhang dh
+                 LEFT JOIN thanhtoan tt ON tt.donhang_id = dh.id
+                 WHERE dh.ma_don = ? LIMIT 1"
+            );
             $stmt->execute([$maDon]);
         } else {
-            $stmt = $this->pdo->prepare("SELECT * FROM donhang WHERE id = ? LIMIT 1");
+            $stmt = $this->pdo->prepare(
+                "SELECT dh.*, tt.phuong_thuc, tt.trang_thai AS trang_thai_tt, tt.ngay_thanh_toan
+                 FROM donhang dh
+                 LEFT JOIN thanhtoan tt ON tt.donhang_id = dh.id
+                 WHERE dh.id = ? LIMIT 1"
+            );
             $stmt->execute([str_replace('DH', '', $maDon)]);
         }
 
@@ -466,6 +476,22 @@ class OrderModel extends BaseModel
         }
 
         return $success;
+    }
+
+    /**
+     * Admin xac nhan da nhan tien chuyen khoan.
+     * @param int $id don hang id
+     * @return bool true neu cap nhat duoc (don chua thanh toan)
+     */
+    public function confirmPayment($id)
+    {
+        $stmt = $this->pdo->prepare(
+            "UPDATE THANHTOAN SET trang_thai = 'da_tt', ngay_thanh_toan = NOW()
+             WHERE donhang_id = ? AND trang_thai = 'chua_tt'"
+        );
+        $stmt->execute([(int) $id]);
+
+        return $stmt->rowCount() > 0;
     }
 
     public function countByStatus()

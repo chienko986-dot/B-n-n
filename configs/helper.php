@@ -245,7 +245,10 @@ if (!function_exists('old_value')) {
 
 if (!function_exists('dia_chinh_du_lieu')) {
     /**
-     * Doc du lieu 63 tinh / huyen / xa (file JSON tai 1 lan, giua cac lan goi).
+     * Doc du lieu dia chinh 2 cap: 34 tinh / thanh pho -> 3321 phuong / xa
+     * (hieu luc 01/7/2025, theo Quyết định 19/2025/QĐ-TTg).
+     * Nguon: HuyChuong/vietnam-administrative-units (CC BY 4.0),
+     * du lieu den 20/09/2026. File JSON tai 1 lan, giua cac lan goi.
      * @return array
      */
     function dia_chinh_du_lieu()
@@ -266,39 +269,28 @@ if (!function_exists('dia_chinh_du_lieu')) {
 
 if (!function_exists('dia_chinh_ten')) {
     /**
-     * Tra ve ten tinh / huyen / xa tu id.
+     * Tra ve ten tinh / xa tu id (2 cap, khong con cap huyen).
      *
      * @param string $tinhId
-     * @param string $huyenId
      * @param string $xaId
-     * @return array ['tinh' => '', 'huyen' => '', 'xa' => '']
+     * @return array ['tinh' => '', 'xa' => '']
      */
-    function dia_chinh_ten($tinhId, $huyenId, $xaId)
+    function dia_chinh_ten($tinhId, $xaId)
     {
-        $ketQua = ['tinh' => '', 'huyen' => '', 'xa' => ''];
+        $ketQua = ['tinh' => '', 'xa' => ''];
 
         foreach (dia_chinh_du_lieu() as $tinh) {
-            if ((string) ($tinh['level1_id'] ?? '') !== (string) $tinhId) {
+            if ((string) ($tinh['id'] ?? '') !== (string) $tinhId) {
                 continue;
             }
 
             $ketQua['tinh'] = (string) ($tinh['name'] ?? '');
 
-            foreach (($tinh['level2s'] ?? []) as $huyen) {
-                if ((string) ($huyen['level2_id'] ?? '') !== (string) $huyenId) {
-                    continue;
+            foreach (($tinh['wards'] ?? []) as $xa) {
+                if ((string) ($xa['id'] ?? '') === (string) $xaId) {
+                    $ketQua['xa'] = (string) ($xa['name'] ?? '');
+                    break 2;
                 }
-
-                $ketQua['huyen'] = (string) ($huyen['name'] ?? '');
-
-                foreach (($huyen['level3s'] ?? []) as $xa) {
-                    if ((string) ($xa['level3_id'] ?? '') === (string) $xaId) {
-                        $ketQua['xa'] = (string) ($xa['name'] ?? '');
-                        break 2;
-                    }
-                }
-
-                break;
             }
 
             break;
@@ -314,16 +306,14 @@ if (!function_exists('dia_chinh_ghep')) {
      *
      * @param string $soNha
      * @param string $tenXa
-     * @param string $tenHuyen
      * @param string $tenTinh
      * @return string
      */
-    function dia_chinh_ghep($soNha, $tenXa, $tenHuyen, $tenTinh)
+    function dia_chinh_ghep($soNha, $tenXa, $tenTinh)
     {
         $phan = array_filter([
             trim((string) $soNha),
             trim((string) $tenXa),
-            trim((string) $tenHuyen),
             trim((string) $tenTinh),
         ], function ($v) {
             return $v !== '';

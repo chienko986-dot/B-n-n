@@ -1,7 +1,7 @@
 /**
  * FILE: assets/js/checkout.js
  * - So dia chi: chon dia chi da luu, mo modal them / sua dia chi
- * - Chon dia chi Tinh / Huyen / Xa (cascading) khi dat hang + trong modal
+ * - Chon dia chi Tinh / Xa (cascading 2 cap, khong con quan/huyen) khi dat hang + trong modal
  * - Doc du lieu tu assets/data/vn-address.json (tai 1 lan, cache trong bo nho)
  * - Chuyen doi giua cac che do: "dia chi da luu" / "dia chi moi" / "dia chi cu"
  * - Hien thi truc quan dia chi day du truoc khi dat hang
@@ -54,18 +54,18 @@
 
     function timTinh(id) {
         for (var i = 0; i < duLieu.length; i++) {
-            if (String(duLieu[i].level1_id) === String(id)) {
+            if (String(duLieu[i].id) === String(id)) {
                 return duLieu[i];
             }
         }
         return null;
     }
 
-    function timHuyen(tinh, id) {
-        var ds = (tinh && tinh.level2s) || [];
+    function timXa(tinh, id) {
+        var ds = (tinh && tinh.wards) || [];
 
         for (var i = 0; i < ds.length; i++) {
-            if (String(ds[i].level2_id) === String(id)) {
+            if (String(ds[i].id) === String(id)) {
                 return ds[i];
             }
         }
@@ -100,11 +100,10 @@
     }
 
     /* ===================================================================
-       2. NHOM CASCADING TINH / HUYEN / XA (dung chung form dat hang + modal)
+       2. NHOM CASCADING TINH / XA (dung chung form dat hang + modal)
        =================================================================== */
     function taoCascading(cfg) {
         var selectTinh  = cfg.tinh;
-        var selectHuyen = cfg.huyen;
         var selectXa    = cfg.xa;
         var inputSoNha  = cfg.soNha || null;
         var preview     = cfg.preview || null;
@@ -125,14 +124,13 @@
             var cacPhan = [
                 inputSoNha ? inputSoNha.value.trim() : '',
                 layTen(selectXa),
-                layTen(selectHuyen),
                 layTen(selectTinh)
             ].filter(function (phan) {
                 return phan !== '' && phan.indexOf('-- Chọn') !== 0;
             });
 
             if (cacPhan.length === 0) {
-                span.textContent = 'Chọn tỉnh / thành, quận / huyện, phường / xã để xem địa chỉ.';
+                span.textContent = 'Chọn tỉnh / thành, phường / xã để xem địa chỉ.';
                 return;
             }
 
@@ -140,12 +138,6 @@
         }
 
         function sangTinh() {
-            datSelect(selectHuyen, [], '', '-- Chọn quận / huyện --');
-            datSelect(selectXa, [], '', '-- Chọn phường / xã --');
-            capNhatPreview();
-        }
-
-        function sangHuyen() {
             datSelect(selectXa, [], '', '-- Chọn phường / xã --');
             capNhatPreview();
         }
@@ -159,9 +151,9 @@
                     return;
                 }
 
-                datSelect(selectHuyen, [], '', 'Đang tải...');
-                selectHuyen.disabled = true;
-                sangHuyen();
+                datSelect(selectXa, [], '', 'Đang tải...');
+                selectXa.disabled = true;
+                capNhatPreview();
 
                 taiDuLieu().then(function () {
                     var tinh = timTinh(idTinh);
@@ -171,48 +163,14 @@
                         return;
                     }
 
-                    var dsHuyen = (tinh.level2s || []).map(function (huyen) {
-                        return { id: huyen.level2_id, name: huyen.name };
-                    });
-
-                    datSelect(selectHuyen, dsHuyen, '', '-- Chọn quận / huyện --');
-                    capNhatPreview();
-                }).catch(function () {
-                    sangTinh();
-                });
-            });
-        }
-
-        if (selectHuyen) {
-            selectHuyen.addEventListener('change', function () {
-                var idTinh  = selectTinh ? selectTinh.value : '';
-                var idHuyen = selectHuyen.value;
-
-                if (!idHuyen) {
-                    sangHuyen();
-                    return;
-                }
-
-                datSelect(selectXa, [], '', 'Đang tải...');
-                selectXa.disabled = true;
-
-                taiDuLieu().then(function () {
-                    var tinh  = timTinh(idTinh);
-                    var huyen = timHuyen(tinh, idHuyen);
-
-                    if (!huyen) {
-                        sangHuyen();
-                        return;
-                    }
-
-                    var dsXa = (huyen.level3s || []).map(function (xa) {
-                        return { id: xa.level3_id, name: xa.name };
+                    var dsXa = (tinh.wards || []).map(function (xa) {
+                        return { id: xa.id, name: xa.name };
                     });
 
                     datSelect(selectXa, dsXa, '', '-- Chọn phường / xã --');
                     capNhatPreview();
                 }).catch(function () {
-                    sangHuyen();
+                    sangTinh();
                 });
             });
         }
@@ -227,15 +185,17 @@
 
         /**
          * Nap truc tiep 1 dia chi co san (dung khi sua dia chi trong modal).
+         * Chi nap duoc khi ma tinh / xa con ton tai trong du lieu moi;
+         * neu khong -> de trong, nguoi dung chon lai.
          */
         function nap(diaChi, khiXong) {
-            datSelect(selectHuyen, [], '', '-- Chọn quận / huyện --');
             datSelect(selectXa, [], '', '-- Chọn phường / xã --');
 
             if (!diaChi || !diaChi.tinh_id) {
                 if (inputSoNha) {
                     inputSoNha.value = diaChi && diaChi.so_nha ? diaChi.so_nha : '';
                 }
+                datSelect(selectTinh, [], '', '-- Chọn tỉnh / thành --');
                 capNhatPreview();
                 if (khiXong) { khiXong(); }
                 return;
@@ -244,20 +204,13 @@
             datSelect(selectTinh, [], '', '-- Chọn tỉnh / thành --');
             taiDuLieu().then(function () {
                 datSelect(selectTinh, duLieu.map(function (t) {
-                    return { id: t.level1_id, name: t.name };
+                    return { id: t.id, name: t.name };
                 }), diaChi.tinh_id, '-- Chọn tỉnh / thành --');
                 selectTinh.disabled = false;
 
                 var tinh = timTinh(diaChi.tinh_id);
-                var dsHuyen = tinh ? (tinh.level2s || []).map(function (h) {
-                    return { id: h.level2_id, name: h.name };
-                }) : [];
-
-                datSelect(selectHuyen, dsHuyen, diaChi.huyen_id, '-- Chọn quận / huyện --');
-
-                var huyen = timHuyen(tinh, diaChi.huyen_id);
-                var dsXa = huyen ? (huyen.level3s || []).map(function (x) {
-                    return { id: x.level3_id, name: x.name };
+                var dsXa = tinh ? (tinh.wards || []).map(function (x) {
+                    return { id: x.id, name: x.name };
                 }) : [];
 
                 datSelect(selectXa, dsXa, diaChi.xa_id, '-- Chọn phường / xã --');
@@ -273,9 +226,26 @@
             });
         }
 
+        /**
+         * Kiem tra dia chi da luu co ton tai trong du lieu moi khong
+         * (ma tinh + ma xa con dung sau khi cap nhat dia chinh).
+         */
+        function coTheNap(diaChi) {
+            if (!diaChi || !diaChi.tinh_id || !diaChi.xa_id) {
+                return false;
+            }
+
+            if (!duLieu) {
+                return false;
+            }
+
+            var tinh = timTinh(diaChi.tinh_id);
+            return !!(tinh && timXa(tinh, diaChi.xa_id));
+        }
+
         capNhatPreview();
 
-        return { nap: nap, capNhatPreview: capNhatPreview };
+        return { nap: nap, coTheNap: coTheNap, capNhatPreview: capNhatPreview };
     }
 
     /* ===================================================================
@@ -288,7 +258,6 @@
 
     var cascadingForm = taoCascading({
         tinh:   document.getElementById('tinh_id'),
-        huyen:  document.getElementById('huyen_id'),
         xa:     document.getElementById('xa_id'),
         soNha:  inputSoNha,
         preview: preview
@@ -307,7 +276,6 @@
 
     var cascadingModal = taoCascading({
         tinh:   document.getElementById('m_tinh_id'),
-        huyen:  document.getElementById('m_huyen_id'),
         xa:     document.getElementById('m_xa_id'),
         soNha:  document.getElementById('m_so_nha'),
         preview: document.getElementById('m_addrPreview')
@@ -451,12 +419,10 @@
 
             // Xoa ket qua cu tren cascading modal
             var tinhM  = document.getElementById('m_tinh_id');
-            var huyenM = document.getElementById('m_huyen_id');
             var xaM    = document.getElementById('m_xa_id');
             var soNhaM = document.getElementById('m_so_nha');
 
             if (tinhM)  { tinhM.value = ''; }
-            if (huyenM) { datSelect(huyenM, [], '', '-- Chọn quận / huyện --'); }
             if (xaM)    { datSelect(xaM, [], '', '-- Chọn phường / xã --'); }
             if (soNhaM) { soNhaM.value = ''; }
             cascadingModal.capNhatPreview();
@@ -492,41 +458,48 @@
             var chkMacDinh = addrForm.querySelector('input[name="mac_dinh"]');
             if (chkMacDinh) { chkMacDinh.checked = String(diaChi.mac_dinh) === '1'; }
 
-            if (diaChi.tinh_id) {
-                // Co ma dia chinh -> chon lai Tinh / Huyen / Xa
-                var radioChon = addrForm.querySelector('input[name="dia_chi_che_do"][value="chon"]');
-                if (radioChon) { radioChon.checked = true; }
-                chuyenCheDoModal('chon');
-                cascadingModal.nap(diaChi);
-            } else {
-                // Dia chi cu (chi co chuoi day du) -> che do go tay
+            function moCheDoGoTay() {
                 var radioText = addrForm.querySelector('input[name="dia_chi_che_do"][value="text"]');
                 if (radioText) { radioText.checked = true; }
                 chuyenCheDoModal('text');
                 document.getElementById('m_dia_chi_text').value = diaChi.dia_chi_chi_tiet || '';
+                moModal();
             }
 
-            moModal();
+            if (diaChi.tinh_id) {
+                // Co ma dia chinh -> nap lai Tinh / Xa neu ma con ton tai trong du lieu moi,
+                // nguoc lai (dia chi truoc 1/7/2025) -> chuyen sang che do go tay voi chuoi co san
+                taiDuLieu().then(function () {
+                    if (cascadingModal.coTheNap(diaChi)) {
+                        var radioChon = addrForm.querySelector('input[name="dia_chi_che_do"][value="chon"]');
+                        if (radioChon) { radioChon.checked = true; }
+                        chuyenCheDoModal('chon');
+                        cascadingModal.nap(diaChi, moModal);
+                    } else {
+                        moCheDoGoTay();
+                    }
+                }).catch(moCheDoGoTay);
+            } else {
+                // Dia chi cu (chi co chuoi day du) -> che do go tay
+                moCheDoGoTay();
+            }
         });
     });
 
-    // Kiem tra truoc khi gui form dia chi (neu dang o che do chon T/H/X)
+    // Kiem tra truoc khi gui form dia chi (neu dang o che do chon T/X)
     if (addrForm) {
         addrForm.addEventListener('submit', function (event) {
             var radioChon = addrForm.querySelector('input[name="dia_chi_che_do"][value="chon"]');
 
             if (radioChon && radioChon.checked) {
                 var tinh  = document.getElementById('m_tinh_id');
-                var huyen = document.getElementById('m_huyen_id');
                 var xa    = document.getElementById('m_xa_id');
                 var soNha = document.getElementById('m_so_nha');
                 var loi   = !tinh || !tinh.value
                     ? 'vui lòng chọn Tỉnh / Thành phố'
-                    : (!huyen || !huyen.value
-                        ? 'vui lòng chọn Quận / Huyện'
-                        : (!xa || !xa.value
-                            ? 'vui lòng chọn Phường / Xã'
-                            : (!soNha || !soNha.value.trim() ? 'vui lòng nhập số nhà, đường' : '')));
+                    : (!xa || !xa.value
+                        ? 'vui lòng chọn Phường / Xã'
+                        : (!soNha || !soNha.value.trim() ? 'vui lòng nhập số nhà, đường' : ''));
 
                 if (loi) {
                     event.preventDefault();
@@ -547,23 +520,20 @@
         }
 
         var selectTinh  = document.getElementById('tinh_id');
-        var selectHuyen = document.getElementById('huyen_id');
         var selectXa    = document.getElementById('xa_id');
 
-        if (!selectTinh || !selectHuyen || !selectXa) {
+        if (!selectTinh || !selectXa) {
             return;
         }
 
-        if (!selectTinh.value || !selectHuyen.value || !selectXa.value) {
+        if (!selectTinh.value || !selectXa.value) {
             event.preventDefault();
 
             var thieu = !selectTinh.value
                 ? 'vui lòng chọn Tỉnh / Thành phố'
-                : (!selectHuyen.value
-                    ? 'vui lòng chọn Quận / Huyện'
-                    : 'vui lòng chọn Phường / Xã');
+                : 'vui lòng chọn Phường / Xã';
 
-            var oLoi = !selectTinh.value ? selectTinh : (!selectHuyen.value ? selectHuyen : selectXa);
+            var oLoi = !selectTinh.value ? selectTinh : selectXa;
 
             oLoi.focus();
             oLoi.classList.add('is-invalid');

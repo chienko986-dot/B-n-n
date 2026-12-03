@@ -14,6 +14,10 @@ $don     = $donHang['donhang'];
 $chiTiet = $donHang['chi_tiet'];
 $tong    = (float) $don['tong_thanh_toan'];
 
+// Phuong thuc thanh toan (tu bang THANHTOAN, join trong findByMaDon)
+$phuongThuc    = (string) ($don['phuong_thuc'] ?? 'tien_mat');
+$laChuyenKhoan = $phuongThuc === 'chuyen_khoan';
+
 // Trang thai don hang bang tieng Viet
 $trangThai = [
     'cho_xac_nhan' => ['Đã tiếp nhận', 'bi-clock-history', 'warning'],
@@ -66,13 +70,15 @@ $status = $trangThai[$don['trang_thai']] ?? $trangThai['cho_xac_nhan'];
                             <strong><?= htmlspecialchars($don['so_dien_thoai'], ENT_QUOTES, 'UTF-8') ?></strong>
                         </div>
                     </li>
-                    <li>
-                        <i class="bi bi-envelope-fill"></i>
-                        <div>
-                            <small>Email</small>
-                            <strong><?= htmlspecialchars($don['email'], ENT_QUOTES, 'UTF-8') ?></strong>
-                        </div>
-                    </li>
+                    <?php if (!empty($don['email'])): ?>
+                        <li>
+                            <i class="bi bi-envelope-fill"></i>
+                            <div>
+                                <small>Email</small>
+                                <strong><?= htmlspecialchars($don['email'], ENT_QUOTES, 'UTF-8') ?></strong>
+                            </div>
+                        </li>
+                    <?php endif; ?>
                     <li>
                         <i class="bi bi-geo-alt-fill"></i>
                         <div>
@@ -85,6 +91,13 @@ $status = $trangThai[$don['trang_thai']] ?? $trangThai['cho_xac_nhan'];
                         <div>
                             <small>Thời gian đặt</small>
                             <strong><?= date('d/m/Y H:i', strtotime($don['ngay_dat'])) ?></strong>
+                        </div>
+                    </li>
+                    <li>
+                        <i class="bi <?= $laChuyenKhoan ? 'bi-bank' : 'bi-cash-coin' ?>"></i>
+                        <div>
+                            <small>Hình thức thanh toán</small>
+                            <strong><?= $laChuyenKhoan ? 'Chuyển khoản ngân hàng (QR)' : 'Thanh toán khi nhận hàng (COD)' ?></strong>
                         </div>
                     </li>
                     <?php if (!empty($don['ghi_chu'])): ?>
@@ -149,10 +162,20 @@ $status = $trangThai[$don['trang_thai']] ?? $trangThai['cho_xac_nhan'];
                     <strong><?= format_price($tong) ?></strong>
                 </div>
 
-                <p class="summary-note">
-                    <i class="bi bi-cash-coin"></i>
-                    Thanh toán khi nhận hàng.
-                </p>
+                <?php if ($laChuyenKhoan): ?>
+                    <p class="summary-note">
+                        <i class="bi bi-qr-code"></i>
+                        Chưa thanh toán — vui lòng chuyển khoản theo mã QR.
+                    </p>
+                    <a href="<?= BASE_URL ?>?action=payment-qr" class="btn btn-brand w-100">
+                        <i class="bi bi-qr-code"></i> Thanh toán QR ngay
+                    </a>
+                <?php else: ?>
+                    <p class="summary-note">
+                        <i class="bi bi-cash-coin"></i>
+                        Thanh toán khi nhận hàng.
+                    </p>
+                <?php endif; ?>
             </div>
         </div>
 

@@ -12,10 +12,12 @@ class AuthController
         $error = '';
         $name = '';
         $email = '';
+        $phone = '';
 
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $name = is_string($_POST['ho_ten'] ?? null) ? trim($_POST['ho_ten']) : '';
             $email = is_string($_POST['email'] ?? null) ? strtolower(trim($_POST['email'])) : '';
+            $phone = is_string($_POST['so_dien_thoai'] ?? null) ? trim($_POST['so_dien_thoai']) : '';
             $password = is_string($_POST['mat_khau'] ?? null) ? $_POST['mat_khau'] : '';
             $passwordConfirmation = is_string($_POST['xac_nhan_mat_khau'] ?? null)
                 ? $_POST['xac_nhan_mat_khau']
@@ -26,6 +28,8 @@ class AuthController
                 $error = 'Phiên làm việc đã hết hạn. Vui lòng tải lại trang và thử lại.';
             } elseif ($name === '' || $nameLength === false || $nameLength > 150) {
                 $error = 'Họ tên không được để trống và tối đa 150 ký tự.';
+            } elseif ($phone !== '' && !preg_match('/^(0|\+84)[0-9]{9,10}$/', $phone)) {
+                $error = 'Số điện thoại không đúng định dạng (ví dụ: 0901234567).';
             } elseif (!filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($email) > 255) {
                 $error = 'Vui lòng nhập địa chỉ email hợp lệ.';
             } elseif (strlen($password) < 8 || strlen($password) > 72) {
@@ -38,7 +42,7 @@ class AuthController
                     $error = 'Email này đã được đăng ký.';
                 } else {
                     try {
-                        $id = $userModel->create($name, $email, $password);
+                        $id = $userModel->create($name, $email, $password, 'khach', $phone !== '' ? $phone : null);
                         session_regenerate_id(true);
                         unset($_SESSION['_csrf_token']);
                         $_SESSION['user'] = ['id' => $id, 'ho_ten' => $name, 'email' => $email, 'vai_tro' => 'khach'];

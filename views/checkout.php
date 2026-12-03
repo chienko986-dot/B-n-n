@@ -2,7 +2,7 @@
 /**
  * VIEW: TRANG DAT HANG
  * - So dia chi da luu (chon nhanh nhu Shopee) + them / sua / xoa dia chi
- * - Form thong tin khach hang (ho ten, so dien thoai, email, dia chi, ghi chu)
+ * - Form thong tin khach hang (ho ten, so dien thoai, dia chi, ghi chu)
  * - Khu vuc hien thi don hang (mon, so luong, gia, phi van chuyen, tong tien)
  *
  * Du lieu tu controller:
@@ -189,19 +189,6 @@ $dsDiaChinh = dia_chinh_du_lieu();
                             <?= field_error($errors, 'so_dien_thoai') ?>
                         </div>
 
-                        <div class="form-group form-group-full">
-                            <label for="email">Email <span class="required">*</span></label>
-                            <input type="email"
-                                   id="email"
-                                   name="email"
-                                   class="form-control <?= !empty($errors['email']) ? 'is-invalid' : '' ?>"
-                                   placeholder="ban@gmail.com"
-                                   maxlength="255"
-                                   value="<?= old_value($old, 'email') ?>"
-                                   autocomplete="email">
-                            <?= field_error($errors, 'email') ?>
-                        </div>
-
                         <!-- ================= NHAP DIA CHI KHAC (MOI / CU) ================= -->
                         <div class="form-group form-group-full" id="manualAddr">
                             <div class="addr-or"><span>hoặc nhập địa chỉ khác</span></div>
@@ -215,7 +202,7 @@ $dsDiaChinh = dia_chinh_du_lieu();
                                     <span class="addr-mode-body">
                                         <i class="bi bi-geo-alt-fill"></i>
                                         <b>Địa chỉ mới</b>
-                                        <small>Chọn Tỉnh / Huyện / Xã</small>
+                                        <small>Chọn Tỉnh / Phường / Xã</small>
                                     </span>
                                 </label>
                                 <label class="addr-mode-option">
@@ -229,7 +216,7 @@ $dsDiaChinh = dia_chinh_du_lieu();
                                 </label>
                             </div>
 
-                            <!-- ================= CHE DO MOI: TINH / HUYEN / XA ================= -->
+                            <!-- ================= CHE DO MOI: TINH / XA ================= -->
                             <div class="addr-panel" id="addrPanelMoi"
                                  <?= $cheDoDiaChi === 'moi' ? '' : 'hidden' ?>>
                                 <div class="addr-grid">
@@ -241,8 +228,8 @@ $dsDiaChinh = dia_chinh_du_lieu();
                                                 data-cap="tinh">
                                             <option value="">-- Chọn tỉnh / thành --</option>
                                             <?php foreach ($dsDiaChinh as $tinh): ?>
-                                                <option value="<?= htmlspecialchars((string) $tinh['level1_id'], ENT_QUOTES, 'UTF-8') ?>"
-                                                    <?= (string) ($old['tinh_id'] ?? '') === (string) $tinh['level1_id'] ? 'selected' : '' ?>>
+                                                <option value="<?= htmlspecialchars((string) $tinh['id'], ENT_QUOTES, 'UTF-8') ?>"
+                                                    <?= (string) ($old['tinh_id'] ?? '') === (string) $tinh['id'] ? 'selected' : '' ?>>
                                                     <?= htmlspecialchars((string) $tinh['name'], ENT_QUOTES, 'UTF-8') ?>
                                                 </option>
                                             <?php endforeach; ?>
@@ -251,59 +238,26 @@ $dsDiaChinh = dia_chinh_du_lieu();
                                     </div>
 
                                     <div class="form-group">
-                                        <label for="huyen_id">Quận / Huyện <span class="required">*</span></label>
-                                        <select id="huyen_id"
-                                                name="huyen_id"
-                                                class="form-control addr-select <?= !empty($errors['huyen_id']) ? 'is-invalid' : '' ?>"
-                                                data-cap="huyen"
-                                                <?= ($old['tinh_id'] ?? '') === '' ? 'disabled' : '' ?>>
-                                            <option value="">-- Chọn quận / huyện --</option>
-                                            <?php
-                                            $dsHuyen = [];
-                                            if (($old['tinh_id'] ?? '') !== '') {
-                                                foreach ($dsDiaChinh as $tinh) {
-                                                    if ((string) $tinh['level1_id'] === (string) $old['tinh_id']) {
-                                                        $dsHuyen = $tinh['level2s'] ?? [];
-                                                        break;
-                                                    }
-                                                }
-                                            }
-                                            foreach ($dsHuyen as $huyen): ?>
-                                                <option value="<?= htmlspecialchars((string) $huyen['level2_id'], ENT_QUOTES, 'UTF-8') ?>"
-                                                    <?= (string) ($old['huyen_id'] ?? '') === (string) $huyen['level2_id'] ? 'selected' : '' ?>>
-                                                    <?= htmlspecialchars((string) $huyen['name'], ENT_QUOTES, 'UTF-8') ?>
-                                                </option>
-                                            <?php endforeach; ?>
-                                        </select>
-                                        <?= field_error($errors, 'huyen_id') ?>
-                                    </div>
-
-                                    <div class="form-group">
                                         <label for="xa_id">Phường / Xã <span class="required">*</span></label>
                                         <select id="xa_id"
                                                 name="xa_id"
                                                 class="form-control addr-select <?= !empty($errors['xa_id']) ? 'is-invalid' : '' ?>"
                                                 data-cap="xa"
-                                                <?= ($old['huyen_id'] ?? '') === '' ? 'disabled' : '' ?>>
+                                                <?= ($old['tinh_id'] ?? '') === '' ? 'disabled' : '' ?>>
                                             <option value="">-- Chọn phường / xã --</option>
                                             <?php
                                             $dsXa = [];
-                                            if (($old['tinh_id'] ?? '') !== '' && ($old['huyen_id'] ?? '') !== '') {
+                                            if (($old['tinh_id'] ?? '') !== '') {
                                                 foreach ($dsDiaChinh as $tinh) {
-                                                    if ((string) $tinh['level1_id'] !== (string) $old['tinh_id']) {
-                                                        continue;
-                                                    }
-                                                    foreach (($tinh['level2s'] ?? []) as $huyen) {
-                                                        if ((string) $huyen['level2_id'] === (string) $old['huyen_id']) {
-                                                            $dsXa = $huyen['level3s'] ?? [];
-                                                            break 2;
-                                                        }
+                                                    if ((string) $tinh['id'] === (string) $old['tinh_id']) {
+                                                        $dsXa = $tinh['wards'] ?? [];
+                                                        break;
                                                     }
                                                 }
                                             }
                                             foreach ($dsXa as $xa): ?>
-                                                <option value="<?= htmlspecialchars((string) $xa['level3_id'], ENT_QUOTES, 'UTF-8') ?>"
-                                                    <?= (string) ($old['xa_id'] ?? '') === (string) $xa['level3_id'] ? 'selected' : '' ?>>
+                                                <option value="<?= htmlspecialchars((string) $xa['id'], ENT_QUOTES, 'UTF-8') ?>"
+                                                    <?= (string) ($old['xa_id'] ?? '') === (string) $xa['id'] ? 'selected' : '' ?>>
                                                     <?= htmlspecialchars((string) $xa['name'], ENT_QUOTES, 'UTF-8') ?>
                                                 </option>
                                             <?php endforeach; ?>
@@ -328,7 +282,7 @@ $dsDiaChinh = dia_chinh_du_lieu();
                                         <span class="addr-preview-label">Địa chỉ đầy đủ</span>
                                         <p class="addr-preview" id="addrPreview" aria-live="polite">
                                             <i class="bi bi-geo-alt"></i>
-                                            <span>Chọn tỉnh / thành, quận / huyện, phường / xã để xem địa chỉ.</span>
+                                            <span>Chọn tỉnh / thành, phường / xã để xem địa chỉ.</span>
                                         </p>
                                     </div>
                                 </div>
@@ -342,7 +296,7 @@ $dsDiaChinh = dia_chinh_du_lieu();
                                           name="dia_chi"
                                           rows="3"
                                           class="form-control <?= !empty($errors['dia_chi']) ? 'is-invalid' : '' ?>"
-                                          placeholder="Số nhà, đường, phường/xã, quận/huyện, tỉnh/thành phố"
+                                           placeholder="Số nhà, đường, phường/xã, tỉnh/thành phố"
                                           maxlength="500"><?= old_value($old, 'dia_chi') ?></textarea>
                                 <?= field_error($errors, 'dia_chi') ?>
                             </div>
@@ -380,8 +334,12 @@ $dsDiaChinh = dia_chinh_du_lieu();
                         </label>
                         <label class="payment-option">
                             <input type="radio" name="thanh_toan" value="chuyen_khoan">
-                            <span><i class="bi bi-bank"></i> Chuyển khoản ngân hàng</span>
+                            <span><i class="bi bi-qr-code"></i> Chuyển khoản QR (VietQR / Internet Banking)</span>
                         </label>
+                        <p class="payment-hint">
+                            <i class="bi bi-info-circle"></i>
+                            Nếu chọn chuyển khoản, mã QR và thông tin tài khoản sẽ hiển thị ngay sau khi đặt hàng.
+                        </p>
                     </div>
                 </div>
 
@@ -492,7 +450,7 @@ $dsDiaChinh = dia_chinh_du_lieu();
                                     <input type="radio" name="dia_chi_che_do" value="chon" checked>
                                     <span class="addr-mode-body">
                                         <i class="bi bi-map"></i>
-                                        <b>Chọn Tỉnh / Huyện / Xã</b>
+                                        <b>Chọn Tỉnh / Phường / Xã</b>
                                     </span>
                                 </label>
                                 <label class="addr-mode-option">
@@ -505,7 +463,7 @@ $dsDiaChinh = dia_chinh_du_lieu();
                             </div>
                         </div>
 
-                        <!-- Che do chon Tinh / Huyen / Xa -->
+                        <!-- Che do chon Tinh / Xa -->
                         <div class="form-group form-group-full" id="addrPanelChon">
                             <div class="addr-grid">
                                 <div class="form-group">
@@ -513,17 +471,10 @@ $dsDiaChinh = dia_chinh_du_lieu();
                                     <select id="m_tinh_id" name="tinh_id" class="form-control addr-select" data-cap="tinh">
                                         <option value="">-- Chọn tỉnh / thành --</option>
                                         <?php foreach ($dsDiaChinh as $tinh): ?>
-                                            <option value="<?= htmlspecialchars((string) $tinh['level1_id'], ENT_QUOTES, 'UTF-8') ?>">
+                                            <option value="<?= htmlspecialchars((string) $tinh['id'], ENT_QUOTES, 'UTF-8') ?>">
                                                 <?= htmlspecialchars((string) $tinh['name'], ENT_QUOTES, 'UTF-8') ?>
                                             </option>
                                         <?php endforeach; ?>
-                                    </select>
-                                </div>
-
-                                <div class="form-group">
-                                    <label for="m_huyen_id">Quận / Huyện <span class="required">*</span></label>
-                                    <select id="m_huyen_id" name="huyen_id" class="form-control addr-select" data-cap="huyen" disabled>
-                                        <option value="">-- Chọn quận / huyện --</option>
                                     </select>
                                 </div>
 
@@ -545,7 +496,7 @@ $dsDiaChinh = dia_chinh_du_lieu();
                                     <span class="addr-preview-label">Địa chỉ đầy đủ</span>
                                     <p class="addr-preview" id="m_addrPreview" aria-live="polite">
                                         <i class="bi bi-geo-alt"></i>
-                                        <span>Chọn tỉnh / thành, quận / huyện, phường / xã để xem địa chỉ.</span>
+                                        <span>Chọn tỉnh / thành, phường / xã để xem địa chỉ.</span>
                                     </p>
                                 </div>
                             </div>
@@ -556,7 +507,7 @@ $dsDiaChinh = dia_chinh_du_lieu();
                             <label for="m_dia_chi_text">Địa chỉ giao hàng <span class="required">*</span></label>
                             <textarea id="m_dia_chi_text" name="dia_chi_text" rows="3"
                                       class="form-control" maxlength="500"
-                                      placeholder="Số nhà, đường, phường/xã, quận/huyện, tỉnh/thành phố"></textarea>
+                                      placeholder="Số nhà, đường, phường/xã, tỉnh/thành phố"></textarea>
                         </div>
 
                         <div class="form-group form-group-full">

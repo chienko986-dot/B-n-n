@@ -161,7 +161,7 @@ class AddressController
      * Kiem tra du lieu dia chi gui len va lay ra mang dung cho AddressModel.
      *
      * Co 2 che do nhap:
-     *  - 'chon'  : chon Tinh / Huyen / Xa + so nha (lay ma dia chinh)
+     *  - 'chon'  : chon Tinh / Xa + so nha (lay ma dia chinh)
      *  - 'text'  : go tay toan bo dia chi (dia chi cu / dia chi dac biet)
      *
      * @return array ['loi' => '', 'du_lieu' => [...]]
@@ -219,18 +219,17 @@ class AddressController
             ];
         }
 
-        // Che do 'chon': Tinh / Huyen / Xa + so nha
+        // Che do 'chon': Tinh / Xa + so nha
         $tinhId  = trim((string) ($_POST['tinh_id'] ?? ''));
-        $huyenId = trim((string) ($_POST['huyen_id'] ?? ''));
         $xaId    = trim((string) ($_POST['xa_id'] ?? ''));
         $soNha   = trim((string) ($_POST['so_nha'] ?? ''));
 
-        if ($tinhId === '' || $huyenId === '' || $xaId === '') {
-            return ['loi' => 'Vui lòng chọn đủ Tỉnh / Thành, Quận / Huyện, Phường / Xã.', 'du_lieu' => []];
+        if ($tinhId === '' || $xaId === '') {
+            return ['loi' => 'Vui lòng chọn đủ Tỉnh / Thành và Phường / Xã.', 'du_lieu' => []];
         }
 
-        $tenDiaChinh = dia_chinh_ten($tinhId, $huyenId, $xaId);
-        if ($tenDiaChinh['tinh'] === '' || $tenDiaChinh['huyen'] === '' || $tenDiaChinh['xa'] === '') {
+        $tenDiaChinh = dia_chinh_ten($tinhId, $xaId);
+        if ($tenDiaChinh['tinh'] === '' || $tenDiaChinh['xa'] === '') {
             return ['loi' => 'Địa chỉ vừa chọn không hợp lệ, vui lòng chọn lại.', 'du_lieu' => []];
         }
 
@@ -241,7 +240,7 @@ class AddressController
             return ['loi' => 'Số nhà, đường không được quá 255 ký tự.', 'du_lieu' => []];
         }
 
-        $diaChiDayDu = dia_chinh_ghep($soNha, $tenDiaChinh['xa'], $tenDiaChinh['huyen'], $tenDiaChinh['tinh']);
+        $diaChiDayDu = dia_chinh_ghep($soNha, $tenDiaChinh['xa'], $tenDiaChinh['tinh']);
 
         return [
             'loi' => '',
@@ -251,7 +250,7 @@ class AddressController
                 'dia_chi_chi_tiet'=> $diaChiDayDu,
                 'ghi_chu'         => $ghiChu !== '' ? $ghiChu : null,
                 'tinh_id'         => $tinhId,
-                'huyen_id'        => $huyenId,
+                'huyen_id'        => '',
                 'xa_id'           => $xaId,
                 'so_nha'          => $soNha,
                 'mac_dinh'        => $macDinh,

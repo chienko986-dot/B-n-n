@@ -54,3 +54,10 @@ define('DB_OPTIONS', [
 // Quy tac phi giao hang (dung cho tinh nang dat hang)
 define('PHI_GIAO_HANG',    30000);  // phi giao hang mac dinh
 define('MIEN_PHI_GIAO_TU', 99000);  // mien phi giao hang voi don tu 99.000đ
+
+// Thong tin tai khoan nhan tien cho thanh toan QR (chuyen khoan ngan hang)
+// Dung cho demo: doi cac gia tri duoi day thanh tai khoan that cua ban
+define('BANK_CODE',          'VCB');                 // ma ngan hang (VietQR): VCB=Vietcombank, TCB=TCB, MB=MB...
+define('BANK_NAME',          'Vietcombank');
+define('BANK_ACCOUNT',       '0123456789');          // so tai khoan nhan tien
+define('BANK_ACCOUNT_NAME',  'CONG TY TNHH ANLAME'); // ten tai khoan (khong dau)

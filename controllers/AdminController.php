@@ -482,6 +482,31 @@ class AdminController
         exit;
     }
 
+    /**
+     * Admin xac nhan da nhan tien chuyen khoan (danh dau da thanh toan)
+     */
+    public function orderConfirmPayment()
+    {
+        $this->checkAuth();
+
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST' || !is_valid_csrf_token($_POST['_csrf_token'] ?? null)) {
+            set_flash('error', 'Yêu cầu không hợp lệ.');
+            header('Location: ' . BASE_URL . '?action=admin/orders');
+            exit;
+        }
+
+        $id = (int) ($_POST['id'] ?? 0);
+
+        if ($this->orderModel->confirmPayment($id)) {
+            set_flash('success', "Đã xác nhận nhận tiền chuyển khoản cho đơn hàng #$id!");
+        } else {
+            set_flash('error', 'Không cập nhật được (đơn có thể đã thanh toán trước đó).');
+        }
+
+        header('Location: ' . BASE_URL . '?action=admin/orders/detail&id=' . $id);
+        exit;
+    }
+
     // ==========================================
     // 5. NGƯỜI DÙNG / KHÁCH HÀNG (USERS)
     // ==========================================

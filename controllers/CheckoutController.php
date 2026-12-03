@@ -3,7 +3,7 @@
 /**
  * Controller DAT HANG
  * - Hien thi form thong tin khach hang + tom tat don hang
- * - Kiem tra du lieu (bat buoc, so dien thoai, email)
+ * - Kiem tra du lieu (bat buoc, so dien thoai)
  * - Tinh tien TOAN BO tu CSDL (khong lay gia tu trinh duyet)
  * - Luu don hang bang MySQL TRANSACTION
  * - Trang dat hang thanh cong
@@ -34,7 +34,15 @@ class CheckoutController
         $title  = 'Đặt hàng - AnLaMe';
         $view   = 'checkout';
         $errors = [];
-        $old    = [];
+
+        // Tu dong dien ten / so dien thoai tu TAI KHOAN (khach van sua duoc khi dat hang)
+        $old = [];
+        $nguoiDung = (new UserModel())->findById((int) ($_SESSION['user']['id'] ?? 0));
+
+        if ($nguoiDung) {
+            $old['ho_ten']        = (string) ($nguoiDung['ho_ten'] ?? '');
+            $old['so_dien_thoai'] = (string) ($nguoiDung['so_dien_thoai'] ?? '');
+        }
 
         // So dia chi da luu (chi khi khach hang da dang nhap)
         $phienDiaChi        = $this->duLieuSoDiaChi(null);
@@ -126,7 +134,7 @@ class CheckoutController
                     'dia_chi_chi_tiet' => $this->ghepDiaChi($old),
                     'ghi_chu'          => null,
                     'tinh_id'          => $old['tinh_id'] ?: null,
-                    'huyen_id'         => $old['huyen_id'] ?: null,
+                    'huyen_id'         => null,
                     'xa_id'            => $old['xa_id'] ?: null,
                     'so_nha'           => $old['so_nha'] ?: null,
                     'mac_dinh'         => 0,
@@ -146,11 +154,11 @@ class CheckoutController
                 [
                     'ho_ten'        => $old['ho_ten'],
                     'so_dien_thoai' => $old['so_dien_thoai'],
-                    'email'         => $old['email'],
+                    'email'         => '',
                     'dia_chi'       => $this->ghepDiaChi($old),
                     'ghi_chu'       => $old['ghi_chu'],
                     'tinh_id'       => $old['tinh_id'] ?: null,
-                    'huyen_id'      => $old['huyen_id'] ?: null,
+                    'huyen_id'      => null,
                     'xa_id'         => $old['xa_id'] ?: null,
                     'so_nha'        => $old['so_nha'] ?: null,
                     'nguoidung_id'  => $userId > 0 ? $userId : null,
@@ -218,6 +226,79 @@ class CheckoutController
     }
 
     /**
+     * Trang thanh toan QR (chuyen khoan ngan hang)
+     * - GET  ?action=payment-qr[&ma=DH...] : hien ma QR + thong tin tai khoan
+     * - POST ?action=payment-qr            : khach bao da chuyen khoan
+     */
+    public function paymentQr()
+    {
+        $maDon = trim((string) ($_GET['ma'] ?? ''));
+
+        if ($maDon === '') {
+            $maDon = (string) ($_SESSION['ma_don_hang'] ?? '');
+        }
+
+        $orderModel = new OrderModel();
+        $donHang    = $maDon !== '' ? $orderModel->findByMaDon($maDon) : null;
+
+        // Chi xem duoc don cua minh: don vua dat (session) hoac don thuoc tai khoan dang nhap
+        $userId        = (int) ($_SESSION['user']['id'] ?? 0);
+        $laDonCuaMinh  = $donHang && (
+            $maDon === (string) ($_SESSION['ma_don_hang'] ?? '')
+            || ($userId > 0 && (int) ($donHang['donhang']['nguoidung_id'] ?? 0) === $userId)
+        );
+
+        if (!$laDonCuaMinh) {
+            set_flash('error', 'Không tìm thấy đơn hàng cần thanh toán.');
+            redirect_to(BASE_URL . '?action=orders');
+        }
+
+        $don = $donHang['donhang'];
+
+        // Khong phai don chuyen khoan thi khong can QR
+        if (($don['phuong_thuc'] ?? '') !== 'chuyen_khoan') {
+            redirect_to(BASE_URL . '?action=order-success');
+        }
+
+        // POST: khach bao da chuyen khoan -> thong bao cho cua hang xac nhan
+        if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
+            if (!is_valid_csrf_token($_POST['_csrf_token'] ?? null)) {
+                set_flash('error', 'Phiên làm việc đã hết hạn, vui lòng tải lại trang.');
+            } else {
+                set_flash('success', 'Đã ghi nhận! Cửa hàng sẽ kiểm tra và xác nhận chuyển khoản của bạn trong ít phút.');
+            }
+            redirect_to(BASE_URL . '?action=payment-qr&ma=' . urlencode($maDon));
+        }
+
+        $tong = (float) $don['tong_tien'] + (float) $don['phi_giao_hang'];
+
+        // Anh QR VietQR (ngan hang thuc - can internet de tai anh)
+        $qrUrl = sprintf(
+            'https://img.vietqr.io/image/%s-%s-compact2.png?amount=%d&addInfo=%s&accountName=%s',
+            rawurlencode(BANK_CODE),
+            rawurlencode(BANK_ACCOUNT),
+            (int) $tong,
+            rawurlencode($maDon),
+            rawurlencode(BANK_ACCOUNT_NAME)
+        );
+
+        // Chuoi thong tin chuyen khoan (dung de tao QR offline khi khong load duoc anh VietQR)
+        $qrText = sprintf(
+            "Chuyen khoan %s\nTai khoan: %s\nChu tai khoan: %s\nSo tien: %s VND\nNoi dung: %s",
+            BANK_NAME,
+            BANK_ACCOUNT,
+            BANK_ACCOUNT_NAME,
+            number_format($tong, 0, '', ''),
+            $maDon
+        );
+
+        $title = 'Thanh toán QR - AnLaMe';
+        $view  = 'payment-qr';
+
+        require_once PATH_VIEW_MAIN;
+    }
+
+    /**
      * Lay du lieu tu form.
      * @return array
      */
@@ -241,7 +322,6 @@ class CheckoutController
             return [
                 'ho_ten'         => trim((string) ($_POST['ho_ten'] ?? '')),
                 'so_dien_thoai'  => trim((string) ($_POST['so_dien_thoai'] ?? '')),
-                'email'          => trim((string) ($_POST['email'] ?? '')),
                 'che_do_dia_chi' => 'cu',
                 'diachi_id'      => 0,
                 'luu_diachi'     => $luuDiachi,
@@ -257,13 +337,12 @@ class CheckoutController
         return [
             'ho_ten'         => trim((string) ($_POST['ho_ten'] ?? '')),
             'so_dien_thoai'  => trim((string) ($_POST['so_dien_thoai'] ?? '')),
-            'email'          => trim((string) ($_POST['email'] ?? '')),
             'che_do_dia_chi' => $cheDo,
             'diachi_id'      => $diachiId,
             'luu_diachi'     => $luuDiachi,
             'dia_chi'        => trim((string) ($_POST['dia_chi'] ?? '')),
             'tinh_id'        => trim((string) ($_POST['tinh_id'] ?? '')),
-            'huyen_id'       => trim((string) ($_POST['huyen_id'] ?? '')),
+            'huyen_id'       => '',
             'xa_id'          => trim((string) ($_POST['xa_id'] ?? '')),
             'so_nha'         => trim((string) ($_POST['so_nha'] ?? '')),
             'ghi_chu'        => trim((string) ($_POST['ghi_chu'] ?? '')),
@@ -299,12 +378,7 @@ class CheckoutController
             }
         }
 
-        // Email
-        if ($data['email'] === '') {
-            $errors['email'] = 'Vui lòng nhập email.';
-        } elseif (!filter_var($data['email'], FILTER_VALIDATE_EMAIL)) {
-            $errors['email'] = 'Email không đúng định dạng (ví dụ: ban@gmail.com).';
-        }
+        // Email khong con bat buoc khi dat hang -> khong kiem tra nua
 
         if ($laDiaChiDaLuu) {
             // Dia chi lay tu SO DIA CHI da luu (controller da nap vao $data['dia_chi_full'])
@@ -323,13 +397,9 @@ class CheckoutController
                 $errors['dia_chi'] = 'Địa chỉ giao hàng không được quá 500 ký tự.';
             }
         } else {
-            // Che do MOI: chon Tinh / Huyen / Xa + nhap so nha, duong
+            // Che do MOI: chon Tinh / Xa + nhap so nha, duong
             if ($data['tinh_id'] === '') {
                 $errors['tinh_id'] = 'Vui lòng chọn Tỉnh / Thành phố.';
-            }
-
-            if ($data['huyen_id'] === '') {
-                $errors['huyen_id'] = 'Vui lòng chọn Quận / Huyện.';
             }
 
             if ($data['xa_id'] === '') {
@@ -344,17 +414,17 @@ class CheckoutController
 
             // Id co ton tai trong du lieu dia chinh khong?
             if (empty($errors)) {
-                $ten = dia_chinh_ten($data['tinh_id'], $data['huyen_id'], $data['xa_id']);
+                $ten = dia_chinh_ten($data['tinh_id'], $data['xa_id']);
 
-                if ($ten['tinh'] === '' || $ten['huyen'] === '' || $ten['xa'] === '') {
+                if ($ten['tinh'] === '' || $ten['xa'] === '') {
                     $errors['xa_id'] = 'Phường / Xã vừa chọn không hợp lệ, vui lòng chọn lại.';
                 }
             }
 
             // Dia chi day du phai du 10 ky tu (giu quy tac cu)
             if (empty($errors)) {
-                $ten        = dia_chinh_ten($data['tinh_id'], $data['huyen_id'], $data['xa_id']);
-                $diaChiDayDu = dia_chinh_ghep($data['so_nha'], $ten['xa'], $ten['huyen'], $ten['tinh']);
+                $ten         = dia_chinh_ten($data['tinh_id'], $data['xa_id']);
+                $diaChiDayDu = dia_chinh_ghep($data['so_nha'], $ten['xa'], $ten['tinh']);
 
                 if (mb_strlen($diaChiDayDu) < 10) {
                     $errors['so_nha'] = 'Địa chỉ giao hàng cần ít nhất 10 ký tự.';
@@ -388,9 +458,9 @@ class CheckoutController
             return $data['dia_chi'];
         }
 
-        $ten = dia_chinh_ten($data['tinh_id'], $data['huyen_id'], $data['xa_id']);
+        $ten = dia_chinh_ten($data['tinh_id'], $data['xa_id']);
 
-        return dia_chinh_ghep($data['so_nha'], $ten['xa'], $ten['huyen'], $ten['tinh']);
+        return dia_chinh_ghep($data['so_nha'], $ten['xa'], $ten['tinh']);
     }
 
     /**

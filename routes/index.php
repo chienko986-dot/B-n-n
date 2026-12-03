@@ -35,6 +35,7 @@ match ($action) {
     'checkout'              => (new CheckoutController)->index(),
     'checkout-post'         => $isPost ? (new CheckoutController)->placeOrder() : redirect_to(BASE_URL . '?action=cart'),
     'order-success'         => (new CheckoutController)->success(),
+    'payment-qr'            => (new CheckoutController)->paymentQr(),
 
     // ---------- SO DIA CHI (chon nhanh khi dat hang) ----------
     'address-save'           => $isPost ? (new AddressController)->save()   : redirect_to(BASE_URL . '?action=checkout'),
@@ -61,6 +62,7 @@ match ($action) {
     'admin/orders'               => (new AdminController)->orders(),
     'admin/orders/detail'        => (new AdminController)->orderDetail(),
     'admin/orders/update-status' => (new AdminController)->orderUpdateStatus(),
+    'admin/orders/confirm-payment' => $isPost ? (new AdminController)->orderConfirmPayment() : redirect_to(BASE_URL . '?action=admin/orders'),
 
     // Quản lý người dùng & phân quyền
     'admin/users'             => (new AdminController)->users(),

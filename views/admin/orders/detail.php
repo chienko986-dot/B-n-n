@@ -197,7 +197,8 @@
                 </div>
                 <div>
                     <label class="text-muted small d-block">Tài khoản đặt đơn:</label>
-                    <span class="small"><?= htmlspecialchars($order['ho_ten'] ?? $order['ten_khach_hang'] ?? '') ?> (<?= htmlspecialchars($order['email_khach_hang'] ?? $order['email'] ?? '') ?>)</span>
+                    <?php $emailAdmin = (string) ($order['email_khach_hang'] ?? $order['email'] ?? ''); ?>
+                    <span class="small"><?= htmlspecialchars($order['ho_ten'] ?? $order['ten_khach_hang'] ?? '', ENT_QUOTES, 'UTF-8') ?><?= $emailAdmin !== '' ? ' (' . htmlspecialchars($emailAdmin, ENT_QUOTES, 'UTF-8') . ')' : '' ?></span>
                 </div>
             </div>
         </div>
@@ -229,6 +230,21 @@
                     <span class="text-muted">Thời gian đặt:</span>
                     <small class="text-muted"><?= date('H:i d/m/Y', strtotime($order['ngay_dat'])) ?></small>
                 </div>
+
+                <?php if (($order['phuong_thuc'] ?? '') === 'chuyen_khoan' && ($order['trang_thai_tt'] ?? '') !== 'da_tt'): ?>
+                    <hr class="my-2">
+                    <p class="small text-muted mb-2">
+                        Khách báo đã chuyển khoản. Kiểm tra sao kê ngân hàng rồi bấm xác nhận bên dưới:
+                    </p>
+                    <form method="post" action="<?= BASE_URL ?>?action=admin/orders/confirm-payment"
+                          onsubmit="return confirm('Xác nhận đã nhận tiền chuyển khoản cho đơn #<?= (int) $order['id'] ?>?');">
+                        <input type="hidden" name="_csrf_token" value="<?= htmlspecialchars(csrf_token(), ENT_QUOTES, 'UTF-8') ?>">
+                        <input type="hidden" name="id" value="<?= (int) $order['id'] ?>">
+                        <button type="submit" class="btn btn-success btn-sm w-100">
+                            <i class="bi bi-check2-circle"></i> Xác nhận đã nhận tiền
+                        </button>
+                    </form>
+                <?php endif; ?>
             </div>
         </div>
     </div>

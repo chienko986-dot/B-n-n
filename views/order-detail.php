@@ -98,6 +98,20 @@ $maDon    = $don['ma_don'] ?? ('DH' . $don['id']);
                                 <strong><?= $don['phuong_thuc'] === 'chuyen_khoan' ? 'Chuyển khoản ngân hàng' : 'Tiền mặt khi nhận hàng (COD)' ?></strong>
                             </div>
                         </li>
+                        <li>
+                            <i class="bi <?= ($don['trang_thai_tt'] ?? '') === 'da_tt' ? 'bi-check-circle-fill text-success' : 'bi-clock-history text-warning' ?>"></i>
+                            <div>
+                                <small>Trạng thái thanh toán</small>
+                                <strong class="<?= ($don['trang_thai_tt'] ?? '') === 'da_tt' ? 'text-success' : 'text-warning' ?>">
+                                    <?= ($don['trang_thai_tt'] ?? '') === 'da_tt' ? 'Đã thanh toán' : 'Chưa thanh toán' ?>
+                                </strong>
+                                <?php if ($don['phuong_thuc'] === 'chuyen_khoan' && ($don['trang_thai_tt'] ?? '') !== 'da_tt'): ?>
+                                    <a class="d-block small mt-1" href="<?= BASE_URL ?>?action=payment-qr&ma=<?= urlencode($maDon) ?>">
+                                        <i class="bi bi-qr-code"></i> Thanh toán QR ngay
+                                    </a>
+                                <?php endif; ?>
+                            </div>
+                        </li>
                     <?php endif; ?>
                 </ul>
             </div>
