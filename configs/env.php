@@ -55,9 +55,8 @@ define('DB_OPTIONS', [
 define('PHI_GIAO_HANG',    30000);  // phi giao hang mac dinh
 define('MIEN_PHI_GIAO_TU', 99000);  // mien phi giao hang voi don tu 99.000đ
 
-// Thong tin tai khoan nhan tien cho thanh toan QR (chuyen khoan ngan hang)
-// Dung cho demo: doi cac gia tri duoi day thanh tai khoan that cua ban
-define('BANK_CODE',          'VCB');                 // ma ngan hang (VietQR): VCB=Vietcombank, TCB=TCB, MB=MB...
-define('BANK_NAME',          'Vietcombank');
-define('BANK_ACCOUNT',       '0123456789');          // so tai khoan nhan tien
-define('BANK_ACCOUNT_NAME',  'CONG TY TNHH ANLAME'); // ten tai khoan (khong dau)
+define('VNP_TMNCODE', getenv('VNP_TMNCODE') ?: '');
+define('VNP_HASHSECRET', getenv('VNP_HASHSECRET') ?: '');
+define('VNP_PAY_URL', getenv('VNP_PAY_URL') ?: 'https://sandbox.vnpayment.vn/paymentv2/vpcpay.html');
+define('VNP_RETURN_URL', getenv('VNP_RETURN_URL') ?: (BASE_URL . '?action=vnpay-return'));
+define('VNP_EXPIRE_MINUTES', (int) (getenv('VNP_EXPIRE_MINUTES') ?: 15));

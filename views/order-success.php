@@ -20,12 +20,16 @@ $laChuyenKhoan = $phuongThuc === 'chuyen_khoan';
 
 // Trang thai don hang bang tieng Viet
 $trangThai = [
+    'dang_chuan_bi' => ['Quán đang chuẩn bị món', 'bi-fire', 'warning'],
+    'cho_shipper_lay' => ['Đang đợi shipper đến lấy', 'bi-box-seam', 'info'],
     'cho_xac_nhan' => ['Đã tiếp nhận', 'bi-clock-history', 'warning'],
     'dang_giao'    => ['Đang giao hàng', 'bi-truck', 'info'],
     'hoan_thanh'   => ['Hoàn thành', 'bi-check-circle-fill', 'success'],
     'huy'          => ['Đã hủy', 'bi-x-circle-fill', 'danger'],
 ];
 $status = $trangThai[$don['trang_thai']] ?? $trangThai['cho_xac_nhan'];
+$phuongThuc = $don['phuong_thuc'] ?? 'tien_mat';
+$daThanhToan = ($don['trang_thai_thanh_toan'] ?? '') === 'da_tt';
 ?>
 
 <section class="section shop-page">
@@ -162,14 +166,24 @@ $status = $trangThai[$don['trang_thai']] ?? $trangThai['cho_xac_nhan'];
                     <strong><?= format_price($tong) ?></strong>
                 </div>
 
-                <?php if ($laChuyenKhoan): ?>
+                <?php if ($phuongThuc === 'vnpay'): ?>
                     <p class="summary-note">
-                        <i class="bi bi-qr-code"></i>
-                        Chưa thanh toán — vui lòng chuyển khoản theo mã QR.
+                        <i class="bi <?= $daThanhToan ? 'bi-credit-card-2-front' : 'bi-exclamation-circle' ?>"></i>
+                        <?php if ($daThanhToan): ?>
+                            Đã thanh toán online qua VNPay
+                            <?php if (!empty($don['ma_giao_dich'])): ?>
+                                · Mã giao dịch <?= htmlspecialchars((string) $don['ma_giao_dich'], ENT_QUOTES, 'UTF-8') ?>
+                            <?php endif; ?>
+                        <?php else: ?>
+                            Bạn chưa hoàn tất thanh toán online.
+                            <a href="<?= BASE_URL ?>?action=vnpay-pay&ma_don=<?= urlencode($don['ma_don']) ?>" class="fw-bold">Thanh toán lại</a>.
+                        <?php endif; ?>
                     </p>
-                    <a href="<?= BASE_URL ?>?action=payment-qr" class="btn btn-brand w-100">
-                        <i class="bi bi-qr-code"></i> Thanh toán QR ngay
-                    </a>
+                <?php elseif ($phuongThuc === 'chuyen_khoan'): ?>
+                    <p class="summary-note">
+                        <i class="bi bi-bank"></i>
+                        Chuyển khoản ngân hàng. Đơn hàng sẽ được xác nhận sau khi đối soát thanh toán.
+                    </p>
                 <?php else: ?>
                     <p class="summary-note">
                         <i class="bi bi-cash-coin"></i>
@@ -181,10 +195,10 @@ $status = $trangThai[$don['trang_thai']] ?? $trangThai['cho_xac_nhan'];
 
         <!-- ================= CAC NUT HANH DONG ================= -->
         <div class="success-actions">
-            <a href="<?= BASE_URL ?>?action=orders" class="btn btn-brand btn-lg">
-                <i class="bi bi-receipt"></i> Xem đơn hàng của tôi
+            <a href="<?= BASE_URL ?>?action=order-detail&ma_don=<?= urlencode($don['ma_don']) ?>" class="btn btn-ghost btn-lg">
+                <i class="bi bi-receipt"></i> Xem chi tiết đơn hàng
             </a>
-            <a href="<?= BASE_URL ?>" class="btn btn-ghost btn-lg">
+            <a href="<?= BASE_URL ?>" class="btn btn-brand btn-lg">
                 <i class="bi bi-house-door"></i> Về trang chủ
             </a>
             <a href="<?= BASE_URL ?>#thuc-don" class="btn btn-ghost btn-lg">

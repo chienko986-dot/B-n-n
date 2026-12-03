@@ -34,20 +34,8 @@ class CheckoutController
         $title  = 'Đặt hàng - AnLaMe';
         $view   = 'checkout';
         $errors = [];
-
-        // Tu dong dien ten / so dien thoai tu TAI KHOAN (khach van sua duoc khi dat hang)
-        $old = [];
-        $nguoiDung = (new UserModel())->findById((int) ($_SESSION['user']['id'] ?? 0));
-
-        if ($nguoiDung) {
-            $old['ho_ten']        = (string) ($nguoiDung['ho_ten'] ?? '');
-            $old['so_dien_thoai'] = (string) ($nguoiDung['so_dien_thoai'] ?? '');
-        }
-
-        // So dia chi da luu (chi khi khach hang da dang nhap)
-        $phienDiaChi        = $this->duLieuSoDiaChi(null);
-        $dsDiaChi           = $phienDiaChi['dsDiaChi'];
-        $diachiDuocChon     = $phienDiaChi['diachiDuocChon'];
+        $old    = [];
+        $vnpayEnabled = VnpayModel::isConfigured();
 
         require_once PATH_VIEW_MAIN;
     }
@@ -104,10 +92,15 @@ class CheckoutController
 
         $errors = array_merge($errors, $this->kiemTraDuLieu($old));
 
+        if (!is_valid_csrf_token($_POST['_csrf_token'] ?? '')) {
+            $errors['top'] = 'Phiên làm việc đã hết hạn, vui lòng thử lại.';
+        }
+
         // 2. Co loi thi hien thi lai form + thong bao loi
         if (!empty($errors)) {
             $title = 'Đặt hàng - AnLaMe';
             $view  = 'checkout';
+            $vnpayEnabled = VnpayModel::isConfigured();
 
             $phienDiaChi        = $this->duLieuSoDiaChi($old);
             $dsDiaChi           = $phienDiaChi['dsDiaChi'];
@@ -176,13 +169,14 @@ class CheckoutController
                     ];
                 }, $cart['items']),
                 $phiGiaoHang,
-                (string) ($_POST['thanh_toan'] ?? 'tien_mat')
+                $old['thanh_toan']
             );
         } catch (Exception $e) {
             // Loi (het ton kho, loi CSDL...) -> hien thi lai form
             $title  = 'Đặt hàng - AnLaMe';
             $view   = 'checkout';
             $errors = ['top' => $e->getMessage()];
+            $vnpayEnabled = VnpayModel::isConfigured();
 
             $phienDiaChi        = $this->duLieuSoDiaChi($old);
             $dsDiaChi           = $phienDiaChi['dsDiaChi'];
@@ -192,12 +186,26 @@ class CheckoutController
             return;
         }
 
-        // 6. Thanh cong: xoa gio hang va ghi nho ma don de hien thi trang success
+        if ($old['thanh_toan'] === 'vnpay') {
+            try {
+                $paymentUrl = VnpayModel::buildPaymentUrl($donHang);
+            } catch (Exception $e) {
+                $title  = 'Đặt hàng - AnLaMe';
+                $view   = 'checkout';
+                $errors = ['top' => $e->getMessage()];
+                $vnpayEnabled = VnpayModel::isConfigured();
+
+                require_once PATH_VIEW_MAIN;
+                return;
+            }
+        }
+
+        // 5. Thanh cong: xoa gio hang va ghi nho ma don de hien thi trang success
         CartModel::clear();
         $_SESSION['ma_don_hang'] = $donHang['ma_don'];
 
         // Post/Redirect/Get: tranh truong hop F5 tao don hang lan nua
-        redirect_to(BASE_URL . '?action=order-success');
+        redirect_to($paymentUrl ?? (BASE_URL . '?action=order-success'));
     }
 
     /**
@@ -221,6 +229,29 @@ class CheckoutController
 
         $title = 'Đặt hàng thành công - AnLaMe';
         $view  = 'order-success';
+
+        require_once PATH_VIEW_MAIN;
+    }
+
+    public function detail()
+    {
+        $maDonYeuCau = $_GET['ma_don'] ?? $_SESSION['ma_don_hang'] ?? '';
+        $maDon = is_string($maDonYeuCau) ? trim($maDonYeuCau) : '';
+
+        $donHang = null;
+
+        if ($maDon !== '') {
+            $donHang = (new OrderModel())->findByMaDon($maDon);
+
+            if ($donHang) {
+                $donHang['donhang']['tong_thanh_toan'] =
+                    (float) $donHang['donhang']['tong_tien'] + (float) $donHang['donhang']['phi_giao_hang'];
+            }
+        }
+
+        $title   = 'Chi tiết đơn hàng - AnLaMe';
+        $view    = 'order-detail';
+        $maDon   = $donHang ? $donHang['donhang']['ma_don'] : $maDon;
 
         require_once PATH_VIEW_MAIN;
     }
@@ -335,17 +366,12 @@ class CheckoutController
         }
 
         return [
-            'ho_ten'         => trim((string) ($_POST['ho_ten'] ?? '')),
-            'so_dien_thoai'  => trim((string) ($_POST['so_dien_thoai'] ?? '')),
-            'che_do_dia_chi' => $cheDo,
-            'diachi_id'      => $diachiId,
-            'luu_diachi'     => $luuDiachi,
-            'dia_chi'        => trim((string) ($_POST['dia_chi'] ?? '')),
-            'tinh_id'        => trim((string) ($_POST['tinh_id'] ?? '')),
-            'huyen_id'       => '',
-            'xa_id'          => trim((string) ($_POST['xa_id'] ?? '')),
-            'so_nha'         => trim((string) ($_POST['so_nha'] ?? '')),
-            'ghi_chu'        => trim((string) ($_POST['ghi_chu'] ?? '')),
+            'ho_ten'        => trim((string) ($_POST['ho_ten'] ?? '')),
+            'so_dien_thoai' => trim((string) ($_POST['so_dien_thoai'] ?? '')),
+            'email'         => trim((string) ($_POST['email'] ?? '')),
+            'dia_chi'       => trim((string) ($_POST['dia_chi'] ?? '')),
+            'ghi_chu'       => trim((string) ($_POST['ghi_chu'] ?? '')),
+            'thanh_toan'    => (string) ($_POST['thanh_toan'] ?? 'tien_mat'),
         ];
     }
 
@@ -435,6 +461,12 @@ class CheckoutController
         // Ghi chu: khong bat buoc
         if (mb_strlen($data['ghi_chu']) > 500) {
             $errors['ghi_chu'] = 'Ghi chú không được quá 500 ký tự.';
+        }
+
+        if (!in_array($data['thanh_toan'], ['tien_mat', 'chuyen_khoan', 'vnpay'], true)) {
+            $errors['thanh_toan'] = 'Hình thức thanh toán không hợp lệ.';
+        } elseif ($data['thanh_toan'] === 'vnpay' && !VnpayModel::isConfigured()) {
+            $errors['thanh_toan'] = 'VNPay chưa được cấu hình, vui lòng chọn hình thức thanh toán khác.';
         }
 
         return $errors;
