@@ -46,7 +46,9 @@ class OrderModel extends BaseModel
     /**
      * Tao don hang moi.
      *
-     * @param array $khachHang ['ho_ten','so_dien_thoai','email','dia_chi','ghi_chu']
+     * @param array $khachHang ['ho_ten','so_dien_thoai','email','dia_chi','ghi_chu',
+     *                         'tinh_id','huyen_id','xa_id','so_nha',
+     *                         'nguoidung_id','diachi_id']
      * @param array $chiTiet   [['id' => id_mon, 'so_luong' => 2], ...]
      * @param int   $phiGiaoHang
      * @param string $phuongThuc 'tien_mat' | 'chuyen_khoan' | 'vnpay'
@@ -74,6 +76,8 @@ class OrderModel extends BaseModel
         try {
             $tongTienHang = 0;
             $monDaChon     = [];
+            $tonTheoMon    = [];   // tong so luong can cho tung mon (1 mon co the nhieu dong)
+            $tenTheoMon    = [];
 
             // ---- Buoc 1: doc gia tu CSDL va kiem tra ton kho (khoa dong FOR UPDATE) ----
             foreach ($chiTiet as $item) {
@@ -101,26 +105,44 @@ class OrderModel extends BaseModel
                     throw new Exception('Món ăn không tồn tại hoặc đã ngừng bán.');
                 }
 
-                if ((int) $mon['so_luong_ton'] < $soLuong) {
-                    throw new Exception(sprintf(
-                        'Món "%s" chỉ còn %d phần, vui lòng giảm số lượng.',
-                        $mon['ten_mon'],
-                        (int) $mon['so_luong_ton']
-                    ));
+                // Don gia: cart_details() da tinh xong size / topping (lay tu CSDL) -> dung truc tiep;
+                // khong co thi lay gia mon.
+                $donGia = isset($item['don_gia']) ? (float) $item['don_gia'] : (float) $mon['gia'];
+
+                if ($donGia < 0) {
+                    $donGia = (float) $mon['gia'];
                 }
 
-                $donGia    = (float) $mon['gia'];
                 $thanhTien = $donGia * $soLuong;
 
                 $tongTienHang += $thanhTien;
 
-                $monDaChon[$idMon] = [
-                    'id'        => $idMon,
-                    'ten_mon'   => $mon['ten_mon'],
-                    'so_luong'  => $soLuong,
-                    'don_gia'   => $donGia,
-                    'thanh_tien'=> $thanhTien,
+                $tonTheoMon[$idMon] = ($tonTheoMon[$idMon] ?? 0) + $soLuong;
+                $tenTheoMon[$idMon] = $mon['ten_mon'];
+                $tonKhoMon[$idMon]  = (int) $mon['so_luong_ton'];
+
+                // Dong gio hang nay co lua chon size / topping / ghi chu (tu trang chi tiet mon)
+                $monDaChon[] = [
+                    'id'            => $idMon,
+                    'ten_mon'       => $mon['ten_mon'],
+                    'so_luong'      => $soLuong,
+                    'don_gia'       => $donGia,
+                    'thanh_tien'    => $thanhTien,
+                    'size_ten'      => (string) ($item['size_ten'] ?? ''),
+                    'topping_list'  => (string) ($item['topping_list'] ?? ''),
+                    'ghi_chu'       => (string) ($item['ghi_chu'] ?? ''),
                 ];
+            }
+
+            // Kiem tra ton kho theo TONG so luong cua tung mon (1 mon co the xuat hien nhieu dong)
+            foreach ($tonTheoMon as $idMon => $tongCan) {
+                if (($tonKhoMon[$idMon] ?? 0) < $tongCan) {
+                    throw new Exception(sprintf(
+                        'Món "%s" chỉ còn %d phần, vui lòng giảm số lượng.',
+                        $tenTheoMon[$idMon],
+                        $tonKhoMon[$idMon]
+                    ));
+                }
             }
 
             // ---- Buoc 2: tao ma don hang rieng biet ----
@@ -129,30 +151,50 @@ class OrderModel extends BaseModel
 
             // ---- Buoc 3: luu thong tin don hang ----
             if ($hasMaDon) {
+                // Cot dia chinh (tinh/huyen/xa/so_nha) chi co sau khi chay database_dia_chinh.sql
+                $cotDiaChinh = $this->hasColumn('donhang', 'tinh_id');
+                $themDiaChinh = $cotDiaChinh
+                    ? ', tinh_id, huyen_id, xa_id, so_nha'
+                    : '';
+                $giaTriDiaChinh = $cotDiaChinh
+                    ? [
+                        $khachHang['tinh_id']  ?? null,
+                        $khachHang['huyen_id'] ?? null,
+                        $khachHang['xa_id']    ?? null,
+                        $khachHang['so_nha']   ?? null,
+                    ]
+                    : [];
+
                 $sql = "INSERT INTO donhang
-                            (ma_don, ho_ten, so_dien_thoai, email, dia_chi_giao,
+                            (ma_don, ho_ten, so_dien_thoai, email, dia_chi_giao{$themDiaChinh},
                              nguoidung_id, diachi_id, ngay_dat,
                              tong_tien, phi_giao_hang, trang_thai, ghi_chu)
-                        VALUES (?, ?, ?, ?, ?, NULL, NULL, NOW(), ?, ?, 'cho_xac_nhan', ?)";
+                        VALUES (?, ?, ?, ?, ?" . str_repeat(', ?', count($giaTriDiaChinh)) . ",
+                                ?, ?, NOW(), ?, ?, 'cho_xac_nhan', ?)";
 
                 $stmt = $this->pdo->prepare($sql);
-                $stmt->execute([
+                $stmt->execute(array_merge([
                     $maDon,
                     $khachHang['ho_ten'],
                     $khachHang['so_dien_thoai'],
                     $khachHang['email'],
                     $khachHang['dia_chi'],
+                ], $giaTriDiaChinh, [
+                    $khachHang['nguoidung_id'] ?? null,
+                    $khachHang['diachi_id'] ?? null,
                     $tongTienHang,
                     (float) $phiGiaoHang,
                     $khachHang['ghi_chu'] ?? null,
-                ]);
+                ]));
             } else {
                 $sql = "INSERT INTO donhang
                             (nguoidung_id, diachi_id, ngay_dat,
                              tong_tien, phi_giao_hang, trang_thai, ghi_chu)
-                        VALUES (NULL, NULL, NOW(), ?, ?, 'cho_xac_nhan', ?)";
+                        VALUES (?, ?, NOW(), ?, ?, 'cho_xac_nhan', ?)";
                 $stmt = $this->pdo->prepare($sql);
                 $stmt->execute([
+                    $khachHang['nguoidung_id'] ?? null,
+                    $khachHang['diachi_id'] ?? null,
                     $tongTienHang,
                     (float) $phiGiaoHang,
                     $khachHang['ghi_chu'] ?? null,
@@ -163,8 +205,9 @@ class OrderModel extends BaseModel
 
             // ---- Buoc 4: luu chi tiet don hang + tru ton kho ----
             $sqlChiTiet = "INSERT INTO chitiet_donhang
-                                (donhang_id, monan_id, so_luong, don_gia, thanh_tien)
-                           VALUES (?, ?, ?, ?, ?)";
+                                (donhang_id, monan_id, so_luong, don_gia, thanh_tien,
+                                 size_ten, topping_list, ghi_chu)
+                           VALUES (?, ?, ?, ?, ?, ?, ?, ?)";
 
             $sqlTonKho = "UPDATE monan
                           SET so_luong_ton = so_luong_ton - ?
@@ -178,6 +221,9 @@ class OrderModel extends BaseModel
                     $mon['so_luong'],
                     $mon['don_gia'],
                     $mon['thanh_tien'],
+                    $mon['size_ten'] !== '' ? mb_substr($mon['size_ten'], 0, 50, 'UTF-8') : null,
+                    $mon['topping_list'] !== '' ? mb_substr($mon['topping_list'], 0, 500, 'UTF-8') : null,
+                    $mon['ghi_chu'] !== '' ? mb_substr($mon['ghi_chu'], 0, 255, 'UTF-8') : null,
                 ]);
 
                 $stmt = $this->pdo->prepare($sqlTonKho);
@@ -371,6 +417,31 @@ class OrderModel extends BaseModel
     // 2. DÀNH CHO QUẢN TRỊ VIÊN (ADMIN)
     // ========================================================
 
+    /**
+     * Lay danh sach don hang cua 1 khach hang (lich su dat hang).
+     * @param int $userId
+     * @return array
+     */
+    public function getByUser($userId)
+    {
+        $hasMaDon = $this->hasColumn('donhang', 'ma_don');
+        $selectMaDon = $hasMaDon ? 'dh.ma_don,' : "CONCAT('DH', dh.id) AS ma_don,";
+
+        $sql = "SELECT dh.id, $selectMaDon dh.ngay_dat, dh.tong_tien, dh.phi_giao_hang,
+                       dh.trang_thai, dh.ghi_chu, dh.ho_ten, dh.so_dien_thoai, dh.dia_chi_giao,
+                       tt.phuong_thuc, tt.trang_thai AS trang_thai_tt,
+                       (SELECT COUNT(*) FROM chitiet_donhang c WHERE c.donhang_id = dh.id) AS so_mon,
+                       (SELECT COALESCE(SUM(c.so_luong), 0) FROM chitiet_donhang c WHERE c.donhang_id = dh.id) AS so_luong_tong
+                FROM DONHANG dh
+                LEFT JOIN THANHTOAN tt ON dh.id = tt.donhang_id
+                WHERE dh.nguoidung_id = ?
+                ORDER BY dh.ngay_dat DESC";
+
+        $stmt = $this->pdo->prepare($sql);
+        $stmt->execute([(int) $userId]);
+        return $stmt->fetchAll();
+    }
+
     public function getAll($filters = [])
     {
         $hasGuestCols = $this->hasColumn('donhang', 'ho_ten');
@@ -547,6 +618,22 @@ class OrderModel extends BaseModel
             }
             return false;
         }
+    }
+
+    /**
+     * Admin xac nhan da nhan tien chuyen khoan.
+     * @param int $id don hang id
+     * @return bool true neu cap nhat duoc (don chua thanh toan)
+     */
+    public function confirmPayment($id)
+    {
+        $stmt = $this->pdo->prepare(
+            "UPDATE THANHTOAN SET trang_thai = 'da_tt', ngay_thanh_toan = NOW()
+             WHERE donhang_id = ? AND trang_thai = 'chua_tt'"
+        );
+        $stmt->execute([(int) $id]);
+
+        return $stmt->rowCount() > 0;
     }
 
     public function countByStatus()

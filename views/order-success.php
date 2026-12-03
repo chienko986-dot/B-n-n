@@ -14,6 +14,10 @@ $don     = $donHang['donhang'];
 $chiTiet = $donHang['chi_tiet'];
 $tong    = (float) $don['tong_thanh_toan'];
 
+// Phuong thuc thanh toan (tu bang THANHTOAN, join trong findByMaDon)
+$phuongThuc    = (string) ($don['phuong_thuc'] ?? 'tien_mat');
+$laChuyenKhoan = $phuongThuc === 'chuyen_khoan';
+
 // Trang thai don hang bang tieng Viet
 $trangThai = [
     'dang_chuan_bi' => ['Quán đang chuẩn bị món', 'bi-fire', 'warning'],
@@ -70,13 +74,15 @@ $daThanhToan = ($don['trang_thai_thanh_toan'] ?? '') === 'da_tt';
                             <strong><?= htmlspecialchars($don['so_dien_thoai'], ENT_QUOTES, 'UTF-8') ?></strong>
                         </div>
                     </li>
-                    <li>
-                        <i class="bi bi-envelope-fill"></i>
-                        <div>
-                            <small>Email</small>
-                            <strong><?= htmlspecialchars($don['email'], ENT_QUOTES, 'UTF-8') ?></strong>
-                        </div>
-                    </li>
+                    <?php if (!empty($don['email'])): ?>
+                        <li>
+                            <i class="bi bi-envelope-fill"></i>
+                            <div>
+                                <small>Email</small>
+                                <strong><?= htmlspecialchars($don['email'], ENT_QUOTES, 'UTF-8') ?></strong>
+                            </div>
+                        </li>
+                    <?php endif; ?>
                     <li>
                         <i class="bi bi-geo-alt-fill"></i>
                         <div>
@@ -89,6 +95,13 @@ $daThanhToan = ($don['trang_thai_thanh_toan'] ?? '') === 'da_tt';
                         <div>
                             <small>Thời gian đặt</small>
                             <strong><?= date('d/m/Y H:i', strtotime($don['ngay_dat'])) ?></strong>
+                        </div>
+                    </li>
+                    <li>
+                        <i class="bi <?= $laChuyenKhoan ? 'bi-bank' : 'bi-cash-coin' ?>"></i>
+                        <div>
+                            <small>Hình thức thanh toán</small>
+                            <strong><?= $laChuyenKhoan ? 'Chuyển khoản ngân hàng (QR)' : 'Thanh toán khi nhận hàng (COD)' ?></strong>
                         </div>
                     </li>
                     <?php if (!empty($don['ghi_chu'])): ?>
@@ -115,6 +128,19 @@ $daThanhToan = ($don['trang_thai_thanh_toan'] ?? '') === 'da_tt';
                             <span class="order-line-qty"><?= (int) $mon['so_luong'] ?>×</span>
                             <span class="order-line-name">
                                 <?= htmlspecialchars($mon['ten_mon'], ENT_QUOTES, 'UTF-8') ?>
+                                <?php if (!empty($mon['size_ten']) || !empty($mon['topping_list']) || !empty($mon['ghi_chu'])): ?>
+                                    <small class="order-line-opts">
+                                        <?php if (!empty($mon['size_ten'])): ?>
+                                            <i class="bi bi-rulers"></i> <?= htmlspecialchars($mon['size_ten'], ENT_QUOTES, 'UTF-8') ?>
+                                        <?php endif; ?>
+                                        <?php if (!empty($mon['topping_list'])): ?>
+                                            <i class="bi bi-plus-circle"></i> <?= htmlspecialchars($mon['topping_list'], ENT_QUOTES, 'UTF-8') ?>
+                                        <?php endif; ?>
+                                        <?php if (!empty($mon['ghi_chu'])): ?>
+                                            <i class="bi bi-sticky"></i> <?= htmlspecialchars($mon['ghi_chu'], ENT_QUOTES, 'UTF-8') ?>
+                                        <?php endif; ?>
+                                    </small>
+                                <?php endif; ?>
                                 <small><?= format_price($mon['don_gia']) ?></small>
                             </span>
                             <span class="order-line-total"><?= format_price($mon['thanh_tien']) ?></span>
