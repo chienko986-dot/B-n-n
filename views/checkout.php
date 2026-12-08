@@ -123,6 +123,25 @@ $flash  = get_flash();
                         </div>
 
                         <div class="form-group form-group-full">
+                            <?php if (!empty($savedAddresses)): ?>
+                                <div class="saved-addresses" aria-label="Địa điểm đã lưu">
+                                    <div class="saved-addresses-heading"><i class="bi bi-geo-alt"></i> Địa điểm đã lưu</div>
+                                    <div class="saved-addresses-list">
+                                        <?php foreach ($savedAddresses as $address): ?>
+                                            <button type="button" class="saved-address-option"
+                                                data-name="<?= htmlspecialchars($address['ten_nguoi_nhan'], ENT_QUOTES, 'UTF-8') ?>"
+                                                data-phone="<?= htmlspecialchars($address['so_dien_thoai'], ENT_QUOTES, 'UTF-8') ?>"
+                                                data-address="<?= htmlspecialchars($address['dia_chi_chi_tiet'], ENT_QUOTES, 'UTF-8') ?>"
+                                                data-note="<?= htmlspecialchars($address['ghi_chu'] ?? '', ENT_QUOTES, 'UTF-8') ?>">
+                                                <strong><?= htmlspecialchars($address['ten_nguoi_nhan'], ENT_QUOTES, 'UTF-8') ?></strong>
+                                                <span><?= htmlspecialchars($address['so_dien_thoai'], ENT_QUOTES, 'UTF-8') ?></span>
+                                                <small><?= htmlspecialchars($address['dia_chi_chi_tiet'], ENT_QUOTES, 'UTF-8') ?></small>
+                                                <i class="bi bi-check-circle-fill"></i>
+                                            </button>
+                                        <?php endforeach; ?>
+                                    </div>
+                                </div>
+                            <?php endif; ?>
                             <label for="dia_chi">Địa chỉ giao hàng <span class="required">*</span></label>
                             <textarea id="dia_chi"
                                       name="dia_chi"
@@ -130,6 +149,8 @@ $flash  = get_flash();
                                       class="form-control <?= !empty($errors['dia_chi']) ? 'is-invalid' : '' ?>"
                                       placeholder="Số nhà, đường, phường/xã, quận/huyện, tỉnh/thành phố"
                                       maxlength="500"><?= old_value($old, 'dia_chi') ?></textarea>
+                            <div id="addressSuggestions" class="address-suggestions" role="listbox" aria-label="Gợi ý địa chỉ"></div>
+                            <small class="address-hint">Nhập tên đường, phường hoặc địa điểm; chọn gợi ý để điền nhanh. Bạn vẫn có thể sửa lại địa chỉ sau đó.</small>
                             <?= field_error($errors, 'dia_chi') ?>
                         </div>
 
@@ -207,6 +228,81 @@ $flash  = get_flash();
 
             </div>
         </form>
+
+        <script>
+            (function () {
+                var input = document.getElementById('dia_chi');
+                var list = document.getElementById('addressSuggestions');
+                var timer;
+                var controller;
+
+                function closeSuggestions() {
+                    list.replaceChildren();
+                    list.classList.remove('is-open');
+                }
+
+                input.addEventListener('input', function () {
+                    window.clearTimeout(timer);
+                    if (controller) controller.abort();
+                    var query = input.value.trim();
+                    if (query.length < 3) { closeSuggestions(); return; }
+
+                    timer = window.setTimeout(async function () {
+                        controller = new AbortController();
+                        try {
+                            var url = new URL('https://photon.komoot.io/api/');
+                            url.searchParams.set('q', query);
+                            url.searchParams.set('countrycode', 'VN');
+                            url.searchParams.set('lang', 'vi');
+                            url.searchParams.set('limit', '6');
+                            var response = await fetch(url, { signal: controller.signal });
+                            if (!response.ok) throw new Error('Address lookup failed');
+                            var result = await response.json();
+                            if (input.value.trim() !== query) return;
+                            closeSuggestions();
+                            (result.features || []).forEach(function (feature) {
+                                var p = feature.properties || {};
+                                var label = [p.name, p.housenumber, p.street, p.district, p.city, p.county, p.state]
+                                    .filter(function (part, index, all) { return part && all.indexOf(part) === index; })
+                                    .join(', ');
+                                if (!label) return;
+                                var option = document.createElement('button');
+                                option.type = 'button';
+                                option.className = 'address-suggestion';
+                                option.setAttribute('role', 'option');
+                                option.textContent = label;
+                                option.addEventListener('click', function () {
+                                    input.value = label;
+                                    closeSuggestions();
+                                    input.focus();
+                                });
+                                list.appendChild(option);
+                            });
+                            if (list.childElementCount) list.classList.add('is-open');
+                        } catch (error) {
+                            if (error.name !== 'AbortError') closeSuggestions();
+                        }
+                    }, 350);
+                });
+
+                document.addEventListener('click', function (event) {
+                    if (!list.contains(event.target) && event.target !== input) closeSuggestions();
+                });
+            })();
+
+            document.querySelectorAll('.saved-address-option').forEach(function (option) {
+                option.addEventListener('click', function () {
+                    document.querySelectorAll('.saved-address-option').forEach(function (item) {
+                        item.classList.remove('is-selected');
+                    });
+                    option.classList.add('is-selected');
+                    document.getElementById('ho_ten').value = option.dataset.name || '';
+                    document.getElementById('so_dien_thoai').value = option.dataset.phone || '';
+                    document.getElementById('dia_chi').value = option.dataset.address || '';
+                    if (option.dataset.note) document.getElementById('ghi_chu').value = option.dataset.note;
+                });
+            });
+        </script>
 
     </div>
 </section>
