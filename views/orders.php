@@ -10,10 +10,18 @@
 $flash = get_flash();
 
 $trangThai = [
-    'cho_xac_nhan' => ['Đã tiếp nhận', 'bi-clock-history', 'warning'],
-    'dang_giao'    => ['Đang giao hàng', 'bi-truck', 'info'],
-    'hoan_thanh'   => ['Hoàn thành', 'bi-check-circle-fill', 'success'],
-    'huy'          => ['Đã hủy', 'bi-x-circle-fill', 'danger'],
+    'cho_xac_nhan'   => ['Đã tiếp nhận', 'bi-clock-history', 'warning'],
+    'dang_chuan_bi'  => ['Đang chuẩn bị', 'bi-box-seam', 'warning'],
+    'cho_shipper_lay' => ['Chờ shipper lấy hàng', 'bi-bag-check', 'info'],
+    'dang_giao'      => ['Đang giao hàng', 'bi-truck', 'info'],
+    'hoan_thanh'     => ['Hoàn thành', 'bi-check-circle-fill', 'success'],
+    'huy'            => ['Đã hủy', 'bi-x-circle-fill', 'danger'],
+];
+
+$phuongThucNhan = [
+    'tien_mat'      => ['COD', 'bi-cash-coin'],
+    'chuyen_khoan'  => ['Chuyển khoản', 'bi-bank'],
+    'vnpay'         => ['VNPay', 'bi-credit-card-2-front'],
 ];
 ?>
 
@@ -73,10 +81,12 @@ $trangThai = [
                         <div class="order-card-body">
                             <div class="order-meta">
                                 <span><i class="bi bi-bag"></i> <?= (int) $don['so_mon'] ?> món / <?= (int) $don['so_luong_tong'] ?> phần</span>
-                                <?php if (!empty($don['phuong_thuc'])): ?>
+                                <?php if (!empty($don['phuong_thuc'])):
+                                    $pt = $phuongThucNhan[$don['phuong_thuc']] ?? $phuongThucNhan['tien_mat'];
+                                ?>
                                     <span>
-                                        <i class="bi <?= $don['phuong_thuc'] === 'chuyen_khoan' ? 'bi-bank' : 'bi-cash-coin' ?>"></i>
-                                        <?= $don['phuong_thuc'] === 'chuyen_khoan' ? 'Chuyển khoản' : 'COD' ?>
+                                        <i class="bi <?= $pt[1] ?>"></i>
+                                        <?= $pt[0] ?>
                                     </span>
                                 <?php endif; ?>
                             </div>

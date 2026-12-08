@@ -304,17 +304,21 @@ class CheckoutController
             redirect_to(BASE_URL . '?action=order-success');
         }
 
-        // POST: khach bao da chuyen khoan -> thong bao cho cua hang xac nhan
+        // POST: khach bao da chuyen khoan -> ghi nhan cho cua hang xac nhan
         if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
             if (!is_valid_csrf_token($_POST['_csrf_token'] ?? null)) {
                 set_flash('error', 'Phiên làm việc đã hết hạn, vui lòng tải lại trang.');
             } else {
+                $orderModel->baoChuyenKhoan($maDon);
                 set_flash('success', 'Đã ghi nhận! Cửa hàng sẽ kiểm tra và xác nhận chuyển khoản của bạn trong ít phút.');
             }
             redirect_to(BASE_URL . '?action=payment-qr&ma=' . urlencode($maDon));
         }
 
         $tong = (float) $don['tong_tien'] + (float) $don['phi_giao_hang'];
+
+        // Chua cau hinh tai khoan ngan hang trong .env -> khach khong quet duoc QR
+        $thieuNganHang = (BANK_CODE === '' || BANK_ACCOUNT === '');
 
         // Anh QR VietQR (ngan hang thuc - can internet de tai anh)
         $qrUrl = sprintf(
@@ -329,7 +333,7 @@ class CheckoutController
         // Chuoi thong tin chuyen khoan (dung de tao QR offline khi khong load duoc anh VietQR)
         $qrText = sprintf(
             "Chuyen khoan %s\nTai khoan: %s\nChu tai khoan: %s\nSo tien: %s VND\nNoi dung: %s",
-            BANK_NAME,
+            BANK_NAME !== '' ? BANK_NAME : 'Ngan hang',
             BANK_ACCOUNT,
             BANK_ACCOUNT_NAME,
             number_format($tong, 0, '', ''),

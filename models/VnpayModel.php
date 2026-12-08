@@ -7,7 +7,7 @@ class VnpayModel
         return VNP_TMNCODE !== '' && VNP_HASHSECRET !== '';
     }
 
-    public static function buildPaymentUrl(array $order)
+    public static function buildPaymentUrl(array $order, $retry = false)
     {
         if (!self::isConfigured()) {
             throw new Exception('VNPay chưa được cấu hình (TMNCode / HashSecret).');
@@ -36,7 +36,7 @@ class VnpayModel
             'vnp_OrderInfo'  => 'Thanh toan don hang ' . $maDon,
             'vnp_OrderType'  => 'other',
             'vnp_ReturnUrl'  => VNP_RETURN_URL,
-            'vnp_TxnRef'     => $maDon,
+            'vnp_TxnRef'     => self::txnRef($maDon, $retry),
             'vnp_ExpireDate' => $expire->format('YmdHis'),
         ];
 
@@ -53,7 +53,7 @@ class VnpayModel
         $ketQua = [
             'valid'      => false,
             'success'    => false,
-            'ma_don'     => self::value($params, 'vnp_TxnRef'),
+            'ma_don'     => self::maDonFromTxnRef(self::value($params, 'vnp_TxnRef')),
             'amount'     => (int) self::value($params, 'vnp_Amount') / 100,
             'giao_dich'  => self::value($params, 'vnp_TransactionNo'),
             'ma_ket_qua' => self::value($params, 'vnp_ResponseCode'),
@@ -147,6 +147,27 @@ class VnpayModel
         }
 
         return implode('&', $parts);
+    }
+
+    /**
+     * vnp_TxnRef phai duy nhat trong ngay -> lan thu lai (retry) them hieu so.
+     * @param string $maDon
+     * @param bool $retry
+     * @return string
+     */
+    private static function txnRef($maDon, $retry = false)
+    {
+        return $retry ? $maDon . '-' . time() : (string) $maDon;
+    }
+
+    /**
+     * Lay lai ma don tu vnp_TxnRef (bo hieu so retry "-<timestamp>").
+     * @param string $txnRef
+     * @return string
+     */
+    public static function maDonFromTxnRef($txnRef)
+    {
+        return (string) preg_replace('/-\d+$/', '', trim((string) $txnRef));
     }
 
     private static function value(array $params, $key)

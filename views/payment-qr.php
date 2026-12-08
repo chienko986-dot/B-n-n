@@ -10,7 +10,7 @@
  */
 
 $flash       = get_flash();
-$daThanhToan = ($don['trang_thai_tt'] ?? '') === 'da_tt';
+$daThanhToan = ($don['trang_thai_thanh_toan'] ?? '') === 'da_tt';
 ?>
 
 <script src="<?= BASE_URL ?>assets/js/qrcode.min.js"></script>
@@ -31,6 +31,14 @@ $daThanhToan = ($don['trang_thai_tt'] ?? '') === 'da_tt';
             <h3 class="checkout-card-title">
                 <i class="bi bi-qr-code"></i> Thanh toán chuyển khoản
             </h3>
+
+            <?php if (!empty($thieuNganHang)): ?>
+                <div class="alert alert-warning shop-alert" role="alert">
+                    <i class="bi bi-exclamation-triangle-fill"></i>
+                    Cửa hàng chưa cấu hình tài khoản nhận tiền trong file <b>.env</b>
+                    (BANK_CODE / BANK_ACCOUNT). Vui lòng liên hệ cửa hàng để được hướng dẫn chuyển khoản.
+                </div>
+            <?php endif; ?>
 
             <!-- ================= THONG TIN DON ================= -->
             <div class="qr-order-top">
@@ -142,12 +150,19 @@ $daThanhToan = ($don['trang_thai_tt'] ?? '') === 'da_tt';
                 </p>
 
                 <!-- ================= NUT BAO DA CHUYEN KHOAN ================= -->
-                <form method="post" action="<?= BASE_URL ?>?action=payment-qr&ma=<?= urlencode($maDon) ?>" class="qr-actions">
-                    <input type="hidden" name="_csrf_token" value="<?= htmlspecialchars(csrf_token(), ENT_QUOTES, 'UTF-8') ?>">
-                    <button type="submit" class="btn btn-brand btn-lg">
-                        <i class="bi bi-check2-circle"></i> Tôi đã chuyển khoản
-                    </button>
-                </form>
+                <?php if (!empty($don['bao_chuyen_khoan'])): ?>
+                    <div class="alert alert-success shop-alert mb-0" role="status">
+                        <i class="bi bi-check2-circle"></i>
+                        <b>Đã báo chuyển khoản.</b> Cửa hàng đang đối soát sao kê và sẽ xác nhận trong ít phút.
+                    </div>
+                <?php else: ?>
+                    <form method="post" action="<?= BASE_URL ?>?action=payment-qr&ma=<?= urlencode($maDon) ?>" class="qr-actions">
+                        <input type="hidden" name="_csrf_token" value="<?= htmlspecialchars(csrf_token(), ENT_QUOTES, 'UTF-8') ?>">
+                        <button type="submit" class="btn btn-brand btn-lg">
+                            <i class="bi bi-check2-circle"></i> Tôi đã chuyển khoản
+                        </button>
+                    </form>
+                <?php endif; ?>
 
             <?php endif; ?>
 

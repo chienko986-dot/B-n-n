@@ -34,9 +34,13 @@ class OrderModel extends BaseModel
 
     private function thanhToanColumns()
     {
+        $cotBao = $this->hasColumn('thanhtoan', 'bao_chuyen_khoan')
+            ? 'tt.bao_chuyen_khoan'
+            : '0 AS bao_chuyen_khoan';
+
         return $this->hasColumn('thanhtoan', 'ma_giao_dich')
-            ? 'tt.ma_giao_dich, tt.ma_ket_qua, tt.ngan_hang'
-            : 'NULL AS ma_giao_dich, NULL AS ma_ket_qua, NULL AS ngan_hang';
+            ? "tt.ma_giao_dich, tt.ma_ket_qua, tt.ngan_hang, $cotBao"
+            : "NULL AS ma_giao_dich, NULL AS ma_ket_qua, NULL AS ngan_hang, $cotBao";
     }
 
     // ========================================================
@@ -411,6 +415,30 @@ class OrderModel extends BaseModel
             }
             return ['ok' => false, 'error' => '99', 'message' => $e->getMessage()];
         }
+    }
+
+    /**
+     * Khach bao da chuyen khoan (nut "Toi da chuyen khoan" tren trang QR).
+     * @param string $maDon
+     * @return bool
+     */
+    public function baoChuyenKhoan($maDon)
+    {
+        $maDon = trim((string) $maDon);
+
+        if ($maDon === '' || !$this->hasColumn('thanhtoan', 'bao_chuyen_khoan')) {
+            return false;
+        }
+
+        $stmt = $this->pdo->prepare(
+            "UPDATE thanhtoan tt
+             JOIN donhang dh ON dh.id = tt.donhang_id
+             SET tt.bao_chuyen_khoan = 1
+             WHERE dh.ma_don = ? AND tt.phuong_thuc = 'chuyen_khoan'"
+        );
+        $stmt->execute([$maDon]);
+
+        return $stmt->rowCount() > 0;
     }
 
     // ========================================================

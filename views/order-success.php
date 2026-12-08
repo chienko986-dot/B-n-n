@@ -183,6 +183,9 @@ $daThanhToan = ($don['trang_thai_thanh_toan'] ?? '') === 'da_tt';
                     <p class="summary-note">
                         <i class="bi bi-bank"></i>
                         Chuyển khoản ngân hàng. Đơn hàng sẽ được xác nhận sau khi đối soát thanh toán.
+                        <a href="<?= BASE_URL ?>?action=payment-qr&ma=<?= urlencode($don['ma_don']) ?>" class="fw-bold">
+                            Xem mã QR chuyển khoản
+                        </a>.
                     </p>
                 <?php else: ?>
                     <p class="summary-note">

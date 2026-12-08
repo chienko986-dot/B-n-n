@@ -2,12 +2,15 @@
 $don     = $donHang['donhang'] ?? null;
 $chiTiet = $donHang['chi_tiet'] ?? [];
 $flash   = get_flash();
+$maDon   = $maDon ?? (string) ($don['ma_don'] ?? '');
 
 $trangThai = [
-    'cho_xac_nhan' => ['Đã tiếp nhận', 'bi-clock-history', 'warning'],
-    'dang_giao'    => ['Đang giao hàng', 'bi-truck', 'info'],
-    'hoan_thanh'   => ['Hoàn thành', 'bi-check-circle-fill', 'success'],
-    'huy'          => ['Đã hủy', 'bi-x-circle-fill', 'danger'],
+    'cho_xac_nhan'    => ['Đã tiếp nhận', 'bi-clock-history', 'warning'],
+    'dang_chuan_bi'   => ['Đang chuẩn bị', 'bi-box-seam', 'warning'],
+    'cho_shipper_lay' => ['Chờ shipper lấy hàng', 'bi-bag-check', 'info'],
+    'dang_giao'       => ['Đang giao hàng', 'bi-truck', 'info'],
+    'hoan_thanh'      => ['Hoàn thành', 'bi-check-circle-fill', 'success'],
+    'huy'             => ['Đã hủy', 'bi-x-circle-fill', 'danger'],
 ];
 
 $thanhToan = [
@@ -220,6 +223,11 @@ $tong       = $don ? (float) $don['tong_thanh_toan'] : 0;
                 <?php if (($don['phuong_thuc'] ?? '') === 'vnpay' && ($don['trang_thai_thanh_toan'] ?? '') !== 'da_tt'): ?>
                     <a href="<?= BASE_URL ?>?action=vnpay-pay&ma_don=<?= urlencode($don['ma_don']) ?>" class="btn btn-brand btn-lg">
                         <i class="bi bi-arrow-repeat"></i> Thanh toán lại qua VNPay
+                    </a>
+                <?php endif; ?>
+                <?php if (($don['phuong_thuc'] ?? '') === 'chuyen_khoan' && ($don['trang_thai_thanh_toan'] ?? '') !== 'da_tt'): ?>
+                    <a href="<?= BASE_URL ?>?action=payment-qr&ma=<?= urlencode($don['ma_don']) ?>" class="btn btn-brand btn-lg">
+                        <i class="bi bi-qr-code"></i> Xem mã QR chuyển khoản
                     </a>
                 <?php endif; ?>
                 <a href="<?= BASE_URL ?>#thuc-don" class="btn btn-brand btn-lg">
