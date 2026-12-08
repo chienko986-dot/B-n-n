@@ -1,18 +1,22 @@
 <?php
 /**
  * VIEW: TRANG DAT HANG
- * - Form thong tin khach hang (ho ten, so dien thoai, email, dia chi, ghi chu)
+ * - So dia chi da luu (chon nhanh nhu Shopee) + them / sua / xoa dia chi
+ * - Form thong tin khach hang (ho ten, so dien thoai, dia chi, ghi chu)
  * - Khu vuc hien thi don hang (mon, so luong, gia, phi van chuyen, tong tien)
  *
  * Du lieu tu controller:
- *   $cart    = cart_details()
- *   $errors  = mang loi kiem tra du lieu (neu co)
- *   $old     = du lieu nguoi dung da nhap (de khong mat khi co loi)
+ *   $cart           = cart_details()
+ *   $errors         = mang loi kiem tra du lieu (neu co)
+ *   $old            = du lieu nguoi dung da nhap (de khong mat khi co loi)
+ *   $dsDiaChi       = so dia chi da luu cua khach (rong neu chua dang nhap)
+ *   $diachiDuocChon = dia chi dang duoc chon (row)
  */
 
 $errors = $errors ?? [];
 $old    = $old ?? [];
 $flash  = get_flash();
+$vnpayEnabled = $vnpayEnabled ?? VnpayModel::isConfigured();
 ?>
 
 <section class="section shop-page">
@@ -73,6 +77,7 @@ $flash  = get_flash();
         <?php endif; ?>
 
         <form method="post" action="<?= BASE_URL ?>?action=checkout-post" class="checkout-form" novalidate>
+            <input type="hidden" name="_csrf_token" value="<?= htmlspecialchars(csrf_token(), ENT_QUOTES, 'UTF-8') ?>">
 
             <div class="checkout-layout">
 
@@ -81,6 +86,66 @@ $flash  = get_flash();
                     <h3 class="checkout-card-title">
                         <span class="checkout-step">1</span> Thông tin giao hàng
                     </h3>
+
+                    <!-- ================= SO DIA CHI DA LUU ================= -->
+                    <?php if ($coSoDiaChi): ?>
+                        <div class="form-group form-group-full">
+                            <label>Sổ địa chỉ <span class="required">*</span></label>
+
+                            <div class="addr-book" id="addrBook"
+                                 data-addresses='<?= htmlspecialchars(json_encode($dsDiaChi, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), ENT_QUOTES, 'UTF-8') ?>'>
+                                <?php foreach ($dsDiaChi as $dc):
+                                    $dcId  = (int) $dc['id'];
+                                    $chon  = $diachiDuocChon
+                                        && (int) $diachiDuocChon['id'] === $dcId
+                                        && $cheDoDiaChi === 'da_luu';
+                                ?>
+                                    <div class="addr-card<?= $chon ? ' is-active' : '' ?>" data-addr-id="<?= $dcId ?>">
+                                        <label class="addr-card-main">
+                                            <input type="radio" name="che_do_dia_chi"
+                                                   value="da_luu|<?= $dcId ?>" <?= $chon ? 'checked' : '' ?>>
+                                            <span class="addr-card-body">
+                                                <span class="addr-card-head">
+                                                    <b><?= htmlspecialchars($dc['ten_nguoi_nhan'], ENT_QUOTES, 'UTF-8') ?></b>
+                                                    <span class="addr-card-phone"><?= htmlspecialchars($dc['so_dien_thoai'], ENT_QUOTES, 'UTF-8') ?></span>
+                                                    <?php if ((int) $dc['mac_dinh'] === 1): ?>
+                                                        <span class="addr-card-badge">Mặc định</span>
+                                                    <?php endif; ?>
+                                                </span>
+                                                <span class="addr-card-address"><?= htmlspecialchars($dc['dia_chi_chi_tiet'], ENT_QUOTES, 'UTF-8') ?></span>
+                                                <?php if (!empty($dc['ghi_chu'])): ?>
+                                                    <span class="addr-card-note">
+                                                        <i class="bi bi-sticky"></i>
+                                                        <?= htmlspecialchars($dc['ghi_chu'], ENT_QUOTES, 'UTF-8') ?>
+                                                    </span>
+                                                <?php endif; ?>
+                                            </span>
+                                        </label>
+
+                                        <span class="addr-card-actions">
+                                            <button type="button" class="addr-card-btn addr-btn-edit" data-addr-id="<?= $dcId ?>">
+                                                Sửa
+                                            </button>
+                                            <button type="submit" class="addr-card-btn addr-btn-del"
+                                                    form="addrDelForm<?= $dcId ?>"
+                                                    onclick="return confirm('Bạn có chắc muốn xóa địa chỉ này?');">
+                                                Xóa
+                                            </button>
+                                        </span>
+                                    </div>
+                                <?php endforeach; ?>
+
+                                <button type="button" class="addr-book-add" id="addrAddBtn">
+                                    <i class="bi bi-plus-lg"></i> Thêm địa chỉ mới
+                                </button>
+                            </div>
+
+                            <p class="addr-saved-hint">
+                                <i class="bi bi-info-circle"></i>
+                                Chọn một địa chỉ ở trên để giao nhanh, hoặc nhập địa chỉ khác bên dưới.
+                            </p>
+                        </div>
+                    <?php endif; ?>
 
                     <div class="form-grid">
                         <div class="form-group">
@@ -109,49 +174,129 @@ $flash  = get_flash();
                             <?= field_error($errors, 'so_dien_thoai') ?>
                         </div>
 
-                        <div class="form-group form-group-full">
-                            <label for="email">Email <span class="required">*</span></label>
-                            <input type="email"
-                                   id="email"
-                                   name="email"
-                                   class="form-control <?= !empty($errors['email']) ? 'is-invalid' : '' ?>"
-                                   placeholder="ban@gmail.com"
-                                   maxlength="255"
-                                   value="<?= old_value($old, 'email') ?>"
-                                   autocomplete="email">
-                            <?= field_error($errors, 'email') ?>
-                        </div>
+                        <!-- ================= NHAP DIA CHI KHAC (MOI / CU) ================= -->
+                        <div class="form-group form-group-full" id="manualAddr">
+                            <div class="addr-or"><span>hoặc nhập địa chỉ khác</span></div>
 
-                        <div class="form-group form-group-full">
-                            <?php if (!empty($savedAddresses)): ?>
-                                <div class="saved-addresses" aria-label="Địa điểm đã lưu">
-                                    <div class="saved-addresses-heading"><i class="bi bi-geo-alt"></i> Địa điểm đã lưu</div>
-                                    <div class="saved-addresses-list">
-                                        <?php foreach ($savedAddresses as $address): ?>
-                                            <button type="button" class="saved-address-option"
-                                                data-name="<?= htmlspecialchars($address['ten_nguoi_nhan'], ENT_QUOTES, 'UTF-8') ?>"
-                                                data-phone="<?= htmlspecialchars($address['so_dien_thoai'], ENT_QUOTES, 'UTF-8') ?>"
-                                                data-address="<?= htmlspecialchars($address['dia_chi_chi_tiet'], ENT_QUOTES, 'UTF-8') ?>"
-                                                data-note="<?= htmlspecialchars($address['ghi_chu'] ?? '', ENT_QUOTES, 'UTF-8') ?>">
-                                                <strong><?= htmlspecialchars($address['ten_nguoi_nhan'], ENT_QUOTES, 'UTF-8') ?></strong>
-                                                <span><?= htmlspecialchars($address['so_dien_thoai'], ENT_QUOTES, 'UTF-8') ?></span>
-                                                <small><?= htmlspecialchars($address['dia_chi_chi_tiet'], ENT_QUOTES, 'UTF-8') ?></small>
-                                                <i class="bi bi-check-circle-fill"></i>
-                                            </button>
-                                        <?php endforeach; ?>
+                            <label>Địa chỉ giao hàng <span class="required">*</span></label>
+
+                            <div class="addr-mode" role="radiogroup" aria-label="Cách nhập địa chỉ giao hàng">
+                                <label class="addr-mode-option">
+                                    <input type="radio" name="che_do_dia_chi" value="moi"
+                                           <?= $cheDoDiaChi === 'moi' ? 'checked' : '' ?>>
+                                    <span class="addr-mode-body">
+                                        <i class="bi bi-geo-alt-fill"></i>
+                                        <b>Địa chỉ mới</b>
+                                        <small>Chọn Tỉnh / Phường / Xã</small>
+                                    </span>
+                                </label>
+                                <label class="addr-mode-option">
+                                    <input type="radio" name="che_do_dia_chi" value="cu"
+                                           <?= $cheDoDiaChi === 'cu' ? 'checked' : '' ?>>
+                                    <span class="addr-mode-body">
+                                        <i class="bi bi-pencil-square"></i>
+                                        <b>Địa chỉ cũ</b>
+                                        <small>Gõ tay toàn bộ địa chỉ</small>
+                                    </span>
+                                </label>
+                            </div>
+
+                            <!-- ================= CHE DO MOI: TINH / XA ================= -->
+                            <div class="addr-panel" id="addrPanelMoi"
+                                 <?= $cheDoDiaChi === 'moi' ? '' : 'hidden' ?>>
+                                <div class="addr-grid">
+                                    <div class="form-group">
+                                        <label for="tinh_id">Tỉnh / Thành phố <span class="required">*</span></label>
+                                        <select id="tinh_id"
+                                                name="tinh_id"
+                                                class="form-control addr-select <?= !empty($errors['tinh_id']) ? 'is-invalid' : '' ?>"
+                                                data-cap="tinh">
+                                            <option value="">-- Chọn tỉnh / thành --</option>
+                                            <?php foreach ($dsDiaChinh as $tinh): ?>
+                                                <option value="<?= htmlspecialchars((string) $tinh['id'], ENT_QUOTES, 'UTF-8') ?>"
+                                                    <?= (string) ($old['tinh_id'] ?? '') === (string) $tinh['id'] ? 'selected' : '' ?>>
+                                                    <?= htmlspecialchars((string) $tinh['name'], ENT_QUOTES, 'UTF-8') ?>
+                                                </option>
+                                            <?php endforeach; ?>
+                                        </select>
+                                        <?= field_error($errors, 'tinh_id') ?>
+                                    </div>
+
+                                    <div class="form-group">
+                                        <label for="xa_id">Phường / Xã <span class="required">*</span></label>
+                                        <select id="xa_id"
+                                                name="xa_id"
+                                                class="form-control addr-select <?= !empty($errors['xa_id']) ? 'is-invalid' : '' ?>"
+                                                data-cap="xa"
+                                                <?= ($old['tinh_id'] ?? '') === '' ? 'disabled' : '' ?>>
+                                            <option value="">-- Chọn phường / xã --</option>
+                                            <?php
+                                            $dsXa = [];
+                                            if (($old['tinh_id'] ?? '') !== '') {
+                                                foreach ($dsDiaChinh as $tinh) {
+                                                    if ((string) $tinh['id'] === (string) $old['tinh_id']) {
+                                                        $dsXa = $tinh['wards'] ?? [];
+                                                        break;
+                                                    }
+                                                }
+                                            }
+                                            foreach ($dsXa as $xa): ?>
+                                                <option value="<?= htmlspecialchars((string) $xa['id'], ENT_QUOTES, 'UTF-8') ?>"
+                                                    <?= (string) ($old['xa_id'] ?? '') === (string) $xa['id'] ? 'selected' : '' ?>>
+                                                    <?= htmlspecialchars((string) $xa['name'], ENT_QUOTES, 'UTF-8') ?>
+                                                </option>
+                                            <?php endforeach; ?>
+                                        </select>
+                                        <?= field_error($errors, 'xa_id') ?>
+                                    </div>
+
+                                    <div class="form-group addr-grid-full">
+                                        <label for="so_nha">Số nhà, đường <span class="required">*</span></label>
+                                        <input type="text"
+                                               id="so_nha"
+                                               name="so_nha"
+                                               class="form-control <?= !empty($errors['so_nha']) ? 'is-invalid' : '' ?>"
+                                               placeholder="Ví dụ: 123 Nguyễn Văn Linh"
+                                               maxlength="255"
+                                               value="<?= old_value($old, 'so_nha') ?>"
+                                               autocomplete="street-address">
+                                        <?= field_error($errors, 'so_nha') ?>
+                                    </div>
+
+                                    <div class="form-group addr-grid-full">
+                                        <span class="addr-preview-label">Địa chỉ đầy đủ</span>
+                                        <p class="addr-preview" id="addrPreview" aria-live="polite">
+                                            <i class="bi bi-geo-alt"></i>
+                                            <span>Chọn tỉnh / thành, phường / xã để xem địa chỉ.</span>
+                                        </p>
                                     </div>
                                 </div>
+                            </div>
+
+                            <!-- ================= CHE DO CU: GO TAY ================= -->
+                            <div class="addr-panel" id="addrPanelCu"
+                                 <?= $cheDoDiaChi === 'cu' ? '' : 'hidden' ?>>
+                                <label for="dia_chi">Địa chỉ giao hàng <span class="required">*</span></label>
+                                <textarea id="dia_chi"
+                                          name="dia_chi"
+                                          rows="3"
+                                          class="form-control <?= !empty($errors['dia_chi']) ? 'is-invalid' : '' ?>"
+                                           placeholder="Số nhà, đường, phường/xã, tỉnh/thành phố"
+                                          maxlength="500"><?= old_value($old, 'dia_chi') ?></textarea>
+                                <?= field_error($errors, 'dia_chi') ?>
+                            </div>
+
+                            <!-- Luu dia chi vao so khi khach nhap dia chi moi -->
+                            <?php if ($coDangNhap): ?>
+                                <label class="addr-save-check" id="addrSaveBox">
+                                    <input type="checkbox" name="luu_diachi" value="1"
+                                           <?= !empty($old['luu_diachi']) ? 'checked' : '' ?>>
+                                    <span>
+                                        <b>Lưu địa chỉ này vào sổ địa chỉ</b>
+                                        <small>Lần sau đặt hàng chỉ cần chọn là xong</small>
+                                    </span>
+                                </label>
                             <?php endif; ?>
-                            <label for="dia_chi">Địa chỉ giao hàng <span class="required">*</span></label>
-                            <textarea id="dia_chi"
-                                      name="dia_chi"
-                                      rows="3"
-                                      class="form-control <?= !empty($errors['dia_chi']) ? 'is-invalid' : '' ?>"
-                                      placeholder="Số nhà, đường, phường/xã, quận/huyện, tỉnh/thành phố"
-                                      maxlength="500"><?= old_value($old, 'dia_chi') ?></textarea>
-                            <div id="addressSuggestions" class="address-suggestions" role="listbox" aria-label="Gợi ý địa chỉ"></div>
-                            <small class="address-hint">Nhập tên đường, phường hoặc địa điểm; chọn gợi ý để điền nhanh. Bạn vẫn có thể sửa lại địa chỉ sau đó.</small>
-                            <?= field_error($errors, 'dia_chi') ?>
                         </div>
 
                         <div class="form-group form-group-full">
@@ -169,13 +314,27 @@ $flash  = get_flash();
                     <div class="payment-box">
                         <span class="payment-title"><i class="bi bi-cash-coin"></i> Hình thức thanh toán</span>
                         <label class="payment-option">
-                            <input type="radio" name="thanh_toan" value="tien_mat" checked>
+                            <input type="radio" name="thanh_toan" value="tien_mat"
+                                <?= ($old['thanh_toan'] ?? 'tien_mat') === 'tien_mat' ? 'checked' : '' ?>>
                             <span><i class="bi bi-truck"></i> Thanh toán khi nhận hàng (COD)</span>
                         </label>
                         <label class="payment-option">
-                            <input type="radio" name="thanh_toan" value="chuyen_khoan">
+                            <input type="radio" name="thanh_toan" value="chuyen_khoan"
+                                <?= ($old['thanh_toan'] ?? '') === 'chuyen_khoan' ? 'checked' : '' ?>>
                             <span><i class="bi bi-bank"></i> Chuyển khoản ngân hàng</span>
                         </label>
+                        <?php if (!empty($vnpayEnabled)): ?>
+                            <label class="payment-option">
+                                <input type="radio" name="thanh_toan" value="vnpay"
+                                    <?= ($old['thanh_toan'] ?? '') === 'vnpay' ? 'checked' : '' ?>>
+                                <span><i class="bi bi-credit-card-2-front"></i> Thanh toán online qua VNPay</span>
+                            </label>
+                            <small class="text-muted d-block mt-2">
+                                <i class="bi bi-info-circle me-1"></i>
+                                Bạn sẽ được chuyển đến trang thanh toán an toàn của VNPay.
+                            </small>
+                        <?php endif; ?>
+                        <?= field_error($errors, 'thanh_toan') ?>
                     </div>
                 </div>
 
@@ -191,6 +350,19 @@ $flash  = get_flash();
                                 <span class="order-line-qty"><?= (int) $item['so_luong'] ?>×</span>
                                 <span class="order-line-name">
                                     <?= htmlspecialchars($item['ten_mon'], ENT_QUOTES, 'UTF-8') ?>
+                                    <?php if (!empty($item['size_ten']) || !empty($item['topping_list']) || !empty($item['ghi_chu'])): ?>
+                                        <small class="order-line-opts">
+                                            <?php if (!empty($item['size_ten'])): ?>
+                                                <i class="bi bi-rulers"></i> <?= htmlspecialchars($item['size_ten'], ENT_QUOTES, 'UTF-8') ?>
+                                            <?php endif; ?>
+                                            <?php if (!empty($item['topping_list'])): ?>
+                                                <i class="bi bi-plus-circle"></i> <?= htmlspecialchars($item['topping_list'], ENT_QUOTES, 'UTF-8') ?>
+                                            <?php endif; ?>
+                                            <?php if (!empty($item['ghi_chu'])): ?>
+                                                <i class="bi bi-sticky"></i> <?= htmlspecialchars($item['ghi_chu'], ENT_QUOTES, 'UTF-8') ?>
+                                            <?php endif; ?>
+                                        </small>
+                                    <?php endif; ?>
                                     <small><?= format_price($item['don_gia']) ?></small>
                                 </span>
                                 <span class="order-line-total"><?= format_price($item['thanh_tien']) ?></span>
@@ -229,80 +401,135 @@ $flash  = get_flash();
             </div>
         </form>
 
-        <script>
-            (function () {
-                var input = document.getElementById('dia_chi');
-                var list = document.getElementById('addressSuggestions');
-                var timer;
-                var controller;
+        <!-- ================= FORM XOA DIA CHI (ngoai form dat hang) ================= -->
+        <?php foreach ($dsDiaChi as $dc): ?>
+            <form method="post" action="<?= BASE_URL ?>?action=address-delete" id="addrDelForm<?= (int) $dc['id'] ?>">
+                <input type="hidden" name="id" value="<?= (int) $dc['id'] ?>">
+                <input type="hidden" name="_csrf_token" value="<?= csrf_token() ?>">
+            </form>
+        <?php endforeach; ?>
 
-                function closeSuggestions() {
-                    list.replaceChildren();
-                    list.classList.remove('is-open');
-                }
+        <!-- ================= MODAL THEM / SUA DIA CHI ================= -->
+        <div class="addr-modal" id="addrModal" hidden>
+            <div class="addr-modal-backdrop" data-addr-close></div>
+            <div class="addr-modal-dialog" role="dialog" aria-modal="true" aria-labelledby="addrModalTitle">
+                <div class="addr-modal-head">
+                    <h4 id="addrModalTitle">Thêm địa chỉ mới</h4>
+                    <button type="button" class="addr-modal-close" data-addr-close aria-label="Đóng">
+                        <i class="bi bi-x-lg"></i>
+                    </button>
+                </div>
 
-                input.addEventListener('input', function () {
-                    window.clearTimeout(timer);
-                    if (controller) controller.abort();
-                    var query = input.value.trim();
-                    if (query.length < 3) { closeSuggestions(); return; }
+                <form method="post" action="<?= BASE_URL ?>?action=address-save" id="addrForm" class="addr-form">
+                    <input type="hidden" name="_csrf_token" value="<?= csrf_token() ?>">
+                    <input type="hidden" name="id" id="addrFormId" value="">
 
-                    timer = window.setTimeout(async function () {
-                        controller = new AbortController();
-                        try {
-                            var url = new URL('https://photon.komoot.io/api/');
-                            url.searchParams.set('q', query);
-                            url.searchParams.set('countrycode', 'VN');
-                            url.searchParams.set('lang', 'vi');
-                            url.searchParams.set('limit', '6');
-                            var response = await fetch(url, { signal: controller.signal });
-                            if (!response.ok) throw new Error('Address lookup failed');
-                            var result = await response.json();
-                            if (input.value.trim() !== query) return;
-                            closeSuggestions();
-                            (result.features || []).forEach(function (feature) {
-                                var p = feature.properties || {};
-                                var label = [p.name, p.housenumber, p.street, p.district, p.city, p.county, p.state]
-                                    .filter(function (part, index, all) { return part && all.indexOf(part) === index; })
-                                    .join(', ');
-                                if (!label) return;
-                                var option = document.createElement('button');
-                                option.type = 'button';
-                                option.className = 'address-suggestion';
-                                option.setAttribute('role', 'option');
-                                option.textContent = label;
-                                option.addEventListener('click', function () {
-                                    input.value = label;
-                                    closeSuggestions();
-                                    input.focus();
-                                });
-                                list.appendChild(option);
-                            });
-                            if (list.childElementCount) list.classList.add('is-open');
-                        } catch (error) {
-                            if (error.name !== 'AbortError') closeSuggestions();
-                        }
-                    }, 350);
-                });
+                    <div class="addr-form-grid">
+                        <div class="form-group">
+                            <label for="m_ten">Tên người nhận <span class="required">*</span></label>
+                            <input type="text" id="m_ten" name="ten_nguoi_nhan"
+                                   class="form-control" maxlength="150" required
+                                   placeholder="Nguyễn Văn A" autocomplete="name">
+                        </div>
 
-                document.addEventListener('click', function (event) {
-                    if (!list.contains(event.target) && event.target !== input) closeSuggestions();
-                });
-            })();
+                        <div class="form-group">
+                            <label for="m_sdt">Số điện thoại <span class="required">*</span></label>
+                            <input type="tel" id="m_sdt" name="so_dien_thoai"
+                                   class="form-control" maxlength="20" required
+                                   placeholder="0901234567" autocomplete="tel">
+                        </div>
 
-            document.querySelectorAll('.saved-address-option').forEach(function (option) {
-                option.addEventListener('click', function () {
-                    document.querySelectorAll('.saved-address-option').forEach(function (item) {
-                        item.classList.remove('is-selected');
-                    });
-                    option.classList.add('is-selected');
-                    document.getElementById('ho_ten').value = option.dataset.name || '';
-                    document.getElementById('so_dien_thoai').value = option.dataset.phone || '';
-                    document.getElementById('dia_chi').value = option.dataset.address || '';
-                    if (option.dataset.note) document.getElementById('ghi_chu').value = option.dataset.note;
-                });
-            });
-        </script>
+                        <div class="form-group form-group-full">
+                            <div class="addr-mode" role="radiogroup" aria-label="Cách nhập địa chỉ">
+                                <label class="addr-mode-option">
+                                    <input type="radio" name="dia_chi_che_do" value="chon" checked>
+                                    <span class="addr-mode-body">
+                                        <i class="bi bi-map"></i>
+                                        <b>Chọn Tỉnh / Phường / Xã</b>
+                                    </span>
+                                </label>
+                                <label class="addr-mode-option">
+                                    <input type="radio" name="dia_chi_che_do" value="text">
+                                    <span class="addr-mode-body">
+                                        <i class="bi bi-pencil-square"></i>
+                                        <b>Gõ tay địa chỉ</b>
+                                    </span>
+                                </label>
+                            </div>
+                        </div>
+
+                        <!-- Che do chon Tinh / Xa -->
+                        <div class="form-group form-group-full" id="addrPanelChon">
+                            <div class="addr-grid">
+                                <div class="form-group">
+                                    <label for="m_tinh_id">Tỉnh / Thành phố <span class="required">*</span></label>
+                                    <select id="m_tinh_id" name="tinh_id" class="form-control addr-select" data-cap="tinh">
+                                        <option value="">-- Chọn tỉnh / thành --</option>
+                                        <?php foreach ($dsDiaChinh as $tinh): ?>
+                                            <option value="<?= htmlspecialchars((string) $tinh['id'], ENT_QUOTES, 'UTF-8') ?>">
+                                                <?= htmlspecialchars((string) $tinh['name'], ENT_QUOTES, 'UTF-8') ?>
+                                            </option>
+                                        <?php endforeach; ?>
+                                    </select>
+                                </div>
+
+                                <div class="form-group">
+                                    <label for="m_xa_id">Phường / Xã <span class="required">*</span></label>
+                                    <select id="m_xa_id" name="xa_id" class="form-control addr-select" data-cap="xa" disabled>
+                                        <option value="">-- Chọn phường / xã --</option>
+                                    </select>
+                                </div>
+
+                                <div class="form-group addr-grid-full">
+                                    <label for="m_so_nha">Số nhà, đường <span class="required">*</span></label>
+                                    <input type="text" id="m_so_nha" name="so_nha"
+                                           class="form-control" maxlength="255"
+                                           placeholder="Ví dụ: 123 Nguyễn Văn Linh">
+                                </div>
+
+                                <div class="form-group addr-grid-full">
+                                    <span class="addr-preview-label">Địa chỉ đầy đủ</span>
+                                    <p class="addr-preview" id="m_addrPreview" aria-live="polite">
+                                        <i class="bi bi-geo-alt"></i>
+                                        <span>Chọn tỉnh / thành, phường / xã để xem địa chỉ.</span>
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Che do go tay -->
+                        <div class="form-group form-group-full" id="addrPanelText" hidden>
+                            <label for="m_dia_chi_text">Địa chỉ giao hàng <span class="required">*</span></label>
+                            <textarea id="m_dia_chi_text" name="dia_chi_text" rows="3"
+                                      class="form-control" maxlength="500"
+                                      placeholder="Số nhà, đường, phường/xã, tỉnh/thành phố"></textarea>
+                        </div>
+
+                        <div class="form-group form-group-full">
+                            <label for="m_ghi_chu">Ghi chú cho người giao (không bắt buộc)</label>
+                            <input type="text" id="m_ghi_chu" name="ghi_chu"
+                                   class="form-control" maxlength="500"
+                                   placeholder="Ví dụ: gọi trước khi đến, để ở lễ tân...">
+                        </div>
+
+                        <div class="form-group form-group-full">
+                            <label class="addr-save-check">
+                                <input type="checkbox" name="mac_dinh" value="1">
+                                <span>
+                                    <b>Đặt làm địa chỉ mặc định</b>
+                                    <small>Tự chọn sẵn khi bạn vào trang đặt hàng</small>
+                                </span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="addr-modal-foot">
+                        <button type="button" class="btn btn-ghost" data-addr-close>Hủy</button>
+                        <button type="submit" class="btn btn-brand">Lưu địa chỉ</button>
+                    </div>
+                </form>
+            </div>
+        </div>
 
     </div>
 </section>

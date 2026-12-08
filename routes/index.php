@@ -8,10 +8,21 @@ match ($action) {
     // ---------- TRANG CHỦ ----------
     '/'                     => (new HomeController)->index(),
 
+    // ---------- CHI TIẾT MÓN ĂN ----------
+    'dish'                  => (new DishController)->detail(),
+    'review-post'           => $isPost ? (new DishController)->postReview() : redirect_to(BASE_URL),
+
     // ---------- TÀI KHOẢN ----------
     'register'              => (new AuthController)->register(),
     'login'                 => (new AuthController)->login(),
     'logout'                => (new AuthController)->logout(),
+
+    // ---------- TÀI KHOẢN KHÁCH HÀNG ----------
+    'account'               => (new AccountController)->index(),
+    'account-update'        => $isPost ? (new AccountController)->updateProfile()   : redirect_to(BASE_URL . '?action=account'),
+    'account-password'      => $isPost ? (new AccountController)->changePassword()  : redirect_to(BASE_URL . '?action=account'),
+    'orders'                => (new AccountController)->orders(),
+    'order-detail'          => (new AccountController)->orderDetail(),
 
     // ---------- GIỎ HÀNG (PHP Session) ----------
     'cart'                  => (new CartController)->index(),
@@ -24,6 +35,11 @@ match ($action) {
     'checkout'              => (new CheckoutController)->index(),
     'checkout-post'         => $isPost ? (new CheckoutController)->placeOrder() : redirect_to(BASE_URL . '?action=cart'),
     'order-success'         => (new CheckoutController)->success(),
+    'order-detail'          => (new CheckoutController)->detail(),
+
+    'vnpay-return'          => (new PaymentController)->vnpayReturn(),
+    'vnpay-ipn'             => (new PaymentController)->vnpayIpn(),
+    'vnpay-pay'             => (new PaymentController)->payAgain(),
 
     // ---------- QUẢN TRỊ VIÊN (ADMIN) ----------
     'admin'                 => (new AdminController)->dashboard(),
@@ -45,6 +61,7 @@ match ($action) {
     'admin/orders'               => (new AdminController)->orders(),
     'admin/orders/detail'        => (new AdminController)->orderDetail(),
     'admin/orders/update-status' => (new AdminController)->orderUpdateStatus(),
+    'admin/orders/confirm-payment' => $isPost ? (new AdminController)->orderConfirmPayment() : redirect_to(BASE_URL . '?action=admin/orders'),
 
     // Quản lý người dùng & phân quyền
     'admin/users'             => (new AdminController)->users(),
@@ -57,5 +74,6 @@ match ($action) {
     // Nạp dữ liệu mẫu
     'admin/seed'           => (new AdminController)->seedData(),
 
-    default                => (new HomeController)->index(),
+    // Trang khong ton tai (404)
+    default                => (new HomeController)->notFound(),
 };
