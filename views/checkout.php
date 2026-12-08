@@ -17,6 +17,21 @@ $errors = $errors ?? [];
 $old    = $old ?? [];
 $flash  = get_flash();
 $vnpayEnabled = $vnpayEnabled ?? VnpayModel::isConfigured();
+
+$dsDiaChi       = $dsDiaChi ?? [];
+$diachiDuocChon = $diachiDuocChon ?? null;
+$coSoDiaChi     = count($dsDiaChi) > 0;
+$coDangNhap     = !empty($_SESSION['user']['id']);
+
+// Che do dia chi hien tai: 'da_luu' (chon trong so) | 'moi' | 'cu'
+if (!empty($old['che_do_dia_chi'])) {
+    $cheDoDiaChi = $old['che_do_dia_chi'];
+} else {
+    $cheDoDiaChi = $coSoDiaChi ? 'da_luu' : 'moi';
+}
+
+// Du lieu dia chinh dung chung cho ca view va JS (nap 1 lan)
+$dsDiaChinh = dia_chinh_du_lieu();
 ?>
 
 <section class="section shop-page">
@@ -76,7 +91,8 @@ $vnpayEnabled = $vnpayEnabled ?? VnpayModel::isConfigured();
             </script>
         <?php endif; ?>
 
-        <form method="post" action="<?= BASE_URL ?>?action=checkout-post" class="checkout-form" novalidate>
+        <form method="post" action="<?= BASE_URL ?>?action=checkout-post" class="checkout-form" novalidate
+              data-dia-chinh="<?= BASE_URL ?>assets/data/vn-address.json">
             <input type="hidden" name="_csrf_token" value="<?= htmlspecialchars(csrf_token(), ENT_QUOTES, 'UTF-8') ?>">
 
             <div class="checkout-layout">
