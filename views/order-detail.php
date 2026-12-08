@@ -22,6 +22,18 @@ $thanhToan = [
 $status     = $don ? ($trangThai[$don['trang_thai']] ?? $trangThai['cho_xac_nhan']) : null;
 $phuongThuc = $don ? ($thanhToan[$don['phuong_thuc'] ?? ''] ?? $thanhToan['tien_mat']) : null;
 $tong       = $don ? (float) $don['tong_thanh_toan'] : 0;
+
+// Trang thai thanh toan (2 alias khac nhau giua findByMaDon / getById)
+$daThanhToan = $don && (($don['trang_thai_thanh_toan'] ?? $don['trang_thai_tt'] ?? '') === 'da_tt');
+
+// Don chuyen khoan chua duoc admin xac nhan tien -> chua coi la dat hang thanh cong
+$choXacNhanThanhToan = $don
+    && ($don['phuong_thuc'] ?? '') === 'chuyen_khoan'
+    && !$daThanhToan;
+
+if ($choXacNhanThanhToan) {
+    $status = ['Chờ xác nhận thanh toán', 'bi-hourglass-split', 'warning'];
+}
 ?>
 <section class="section shop-page">
     <div class="container container-narrow">
@@ -140,8 +152,10 @@ $tong       = $don ? (float) $don['tong_thanh_toan'] : 0;
                                 <small>Hình thức thanh toán</small>
                                 <strong>
                                     <?= htmlspecialchars($phuongThuc[0], ENT_QUOTES, 'UTF-8') ?>
-                                    <?php if (($don['trang_thai_thanh_toan'] ?? '') === 'da_tt'): ?>
+                                    <?php if ($daThanhToan): ?>
                                         <span class="status-badge status-success">Đã thanh toán</span>
+                                    <?php elseif ($choXacNhanThanhToan): ?>
+                                        <span class="status-badge status-warning">Chờ xác nhận thanh toán</span>
                                     <?php else: ?>
                                         <span class="status-badge status-warning">Chưa thanh toán</span>
                                     <?php endif; ?>
@@ -220,12 +234,12 @@ $tong       = $don ? (float) $don['tong_thanh_toan'] : 0;
             </div>
 
             <div class="success-actions">
-                <?php if (($don['phuong_thuc'] ?? '') === 'vnpay' && ($don['trang_thai_thanh_toan'] ?? '') !== 'da_tt'): ?>
+                <?php if (($don['phuong_thuc'] ?? '') === 'vnpay' && !$daThanhToan): ?>
                     <a href="<?= BASE_URL ?>?action=vnpay-pay&ma_don=<?= urlencode($don['ma_don']) ?>" class="btn btn-brand btn-lg">
                         <i class="bi bi-arrow-repeat"></i> Thanh toán lại qua VNPay
                     </a>
                 <?php endif; ?>
-                <?php if (($don['phuong_thuc'] ?? '') === 'chuyen_khoan' && ($don['trang_thai_thanh_toan'] ?? '') !== 'da_tt'): ?>
+                <?php if (($don['phuong_thuc'] ?? '') === 'chuyen_khoan' && !$daThanhToan): ?>
                     <a href="<?= BASE_URL ?>?action=payment-qr&ma=<?= urlencode($don['ma_don']) ?>" class="btn btn-brand btn-lg">
                         <i class="bi bi-qr-code"></i> Xem mã QR chuyển khoản
                     </a>

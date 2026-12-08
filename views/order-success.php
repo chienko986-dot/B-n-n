@@ -30,6 +30,13 @@ $trangThai = [
 $status = $trangThai[$don['trang_thai']] ?? $trangThai['cho_xac_nhan'];
 $phuongThuc = $don['phuong_thuc'] ?? 'tien_mat';
 $daThanhToan = ($don['trang_thai_thanh_toan'] ?? '') === 'da_tt';
+
+// Chuyen khoan: chi coi la "dat hang thanh cong" khi admin da xac nhan nhan tien
+$choXacNhanThanhToan = $laChuyenKhoan && !$daThanhToan;
+
+if ($choXacNhanThanhToan) {
+    $status = ['Chờ xác nhận thanh toán', 'bi-hourglass-split', 'warning'];
+}
 ?>
 
 <section class="section shop-page">
@@ -37,9 +44,18 @@ $daThanhToan = ($don['trang_thai_thanh_toan'] ?? '') === 'da_tt';
 
         <!-- ================= BANNER THANH CONG ================= -->
         <div class="success-hero">
-            <span class="success-icon"><i class="bi bi-check2-all"></i></span>
-            <h1>Đặt hàng thành công!</h1>
-            <p>Cảm ơn bạn đã tin tưởng AnLaMe. Đơn hàng của bạn đã được tiếp nhận và đang được chuẩn bị.</p>
+            <?php if ($choXacNhanThanhToan): ?>
+                <span class="success-icon"><i class="bi bi-hourglass-split"></i></span>
+                <h1>Đơn hàng chờ xác nhận thanh toán!</h1>
+                <p>
+                    Đơn đã được ghi nhận. Bạn chuyển khoản theo mã QR bên dưới,
+                    cửa hàng xác nhận đã nhận tiền thì đơn hàng mới được xác nhận và bắt đầu chuẩn bị món.
+                </p>
+            <?php else: ?>
+                <span class="success-icon"><i class="bi bi-check2-all"></i></span>
+                <h1>Đặt hàng thành công!</h1>
+                <p>Cảm ơn bạn đã tin tưởng AnLaMe. Đơn hàng của bạn đã được tiếp nhận và đang được chuẩn bị.</p>
+            <?php endif; ?>
 
             <div class="success-order-code">
                 <span>Mã đơn hàng</span>

@@ -60,6 +60,12 @@ $phuongThucNhan = [
                 <?php foreach ($dsDon as $don):
                     $status = $trangThai[$don['trang_thai']] ?? $trangThai['cho_xac_nhan'];
                     $tong   = (float) $don['tong_tien'] + (float) $don['phi_giao_hang'];
+
+                    // Chuyen khoan chua duoc admin xac nhan tien -> chua coi la dat hang thanh cong
+                    if (($don['phuong_thuc'] ?? '') === 'chuyen_khoan'
+                        && ($don['trang_thai_tt'] ?? '') !== 'da_tt') {
+                        $status = ['Chờ xác nhận thanh toán', 'bi-hourglass-split', 'warning'];
+                    }
                 ?>
                     <article class="order-card">
                         <div class="order-card-head">
