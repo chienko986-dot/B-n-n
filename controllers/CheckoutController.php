@@ -175,6 +175,7 @@ class CheckoutController
             // Loi (het ton kho, loi CSDL...) -> hien thi lai form
             $title  = 'Đặt hàng - AnLaMe';
             $view   = 'checkout';
+            $savedAddresses = $this->getSavedAddresses();
             $errors = ['top' => $e->getMessage()];
             $vnpayEnabled = VnpayModel::isConfigured();
 
@@ -202,6 +203,7 @@ class CheckoutController
 
         // 5. Thanh cong: xoa gio hang va ghi nho ma don de hien thi trang success
         CartModel::clear();
+        $this->rememberAddress($old);
         $_SESSION['ma_don_hang'] = $donHang['ma_don'];
 
         // Post/Redirect/Get: tranh truong hop F5 tao don hang lan nua
@@ -373,6 +375,40 @@ class CheckoutController
             'ghi_chu'       => trim((string) ($_POST['ghi_chu'] ?? '')),
             'thanh_toan'    => (string) ($_POST['thanh_toan'] ?? 'tien_mat'),
         ];
+    }
+
+    private function getSavedAddresses()
+    {
+        if (!empty($_SESSION['user']['id'])) {
+            return (new UserModel())->getSavedAddresses($_SESSION['user']['id']);
+        }
+        return array_values($_SESSION['saved_addresses'] ?? []);
+    }
+
+    private function rememberAddress(array $data)
+    {
+        if (!empty($_SESSION['user']['id'])) {
+            try {
+                (new UserModel())->saveAddress($_SESSION['user']['id'], $data);
+            } catch (Throwable $e) {
+                // Don hang da duoc tao; loi luu dia chi khong lam that bai checkout.
+            }
+            return;
+        }
+
+        $addresses = $_SESSION['saved_addresses'] ?? [];
+        foreach ($addresses as $address) {
+            if (($address['dia_chi_chi_tiet'] ?? '') === $data['dia_chi']) {
+                return;
+            }
+        }
+        array_unshift($addresses, [
+            'ten_nguoi_nhan' => $data['ho_ten'],
+            'so_dien_thoai' => $data['so_dien_thoai'],
+            'dia_chi_chi_tiet' => $data['dia_chi'],
+            'ghi_chu' => $data['ghi_chu'],
+        ]);
+        $_SESSION['saved_addresses'] = array_slice($addresses, 0, 10);
     }
 
     /**

@@ -2,6 +2,40 @@
 
 class UserModel extends BaseModel
 {
+    public function getSavedAddresses($userId)
+    {
+        $query = $this->pdo->prepare(
+            'SELECT id, ten_nguoi_nhan, so_dien_thoai, dia_chi_chi_tiet, ghi_chu
+             FROM DIACHI_NHANHANG WHERE nguoidung_id = ? ORDER BY id DESC'
+        );
+        $query->execute([(int) $userId]);
+        return $query->fetchAll();
+    }
+
+    public function saveAddress($userId, array $address)
+    {
+        $check = $this->pdo->prepare(
+            'SELECT id FROM DIACHI_NHANHANG
+             WHERE nguoidung_id = ? AND ten_nguoi_nhan = ? AND so_dien_thoai = ? AND dia_chi_chi_tiet = ? LIMIT 1'
+        );
+        $check->execute([(int) $userId, $address['ho_ten'], $address['so_dien_thoai'], $address['dia_chi']]);
+        if ($check->fetchColumn()) {
+            return;
+        }
+
+        $query = $this->pdo->prepare(
+            'INSERT INTO DIACHI_NHANHANG (nguoidung_id, ten_nguoi_nhan, so_dien_thoai, dia_chi_chi_tiet, ghi_chu)
+             VALUES (?, ?, ?, ?, ?)'
+        );
+        $query->execute([
+            (int) $userId,
+            $address['ho_ten'],
+            $address['so_dien_thoai'],
+            $address['dia_chi'],
+            $address['ghi_chu'] ?? '',
+        ]);
+    }
+
     public function findByEmail($email)
     {
         $query = $this->pdo->prepare(
