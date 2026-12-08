@@ -34,8 +34,21 @@ class CheckoutController
         $title  = 'Đặt hàng - AnLaMe';
         $view   = 'checkout';
         $errors = [];
-        $old    = [];
         $vnpayEnabled = VnpayModel::isConfigured();
+
+        // Tu dong dien ten / so dien thoai tu TAI KHOAN (khach van sua duoc khi dat hang)
+        $old       = [];
+        $nguoiDung = (new UserModel())->findById((int) ($_SESSION['user']['id'] ?? 0));
+
+        if ($nguoiDung) {
+            $old['ho_ten']        = (string) ($nguoiDung['ho_ten'] ?? '');
+            $old['so_dien_thoai'] = (string) ($nguoiDung['so_dien_thoai'] ?? '');
+        }
+
+        // So dia chi da luu (chi khi khach hang da dang nhap)
+        $phienDiaChi     = $this->duLieuSoDiaChi(null);
+        $dsDiaChi        = $phienDiaChi['dsDiaChi'];
+        $diachiDuocChon  = $phienDiaChi['diachiDuocChon'];
 
         require_once PATH_VIEW_MAIN;
     }
@@ -91,10 +104,6 @@ class CheckoutController
         }
 
         $errors = array_merge($errors, $this->kiemTraDuLieu($old));
-
-        if (!is_valid_csrf_token($_POST['_csrf_token'] ?? '')) {
-            $errors['top'] = 'Phiên làm việc đã hết hạn, vui lòng thử lại.';
-        }
 
         // 2. Co loi thi hien thi lai form + thong bao loi
         if (!empty($errors)) {
@@ -195,6 +204,10 @@ class CheckoutController
                 $view   = 'checkout';
                 $errors = ['top' => $e->getMessage()];
                 $vnpayEnabled = VnpayModel::isConfigured();
+
+                $phienDiaChi     = $this->duLieuSoDiaChi($old);
+                $dsDiaChi        = $phienDiaChi['dsDiaChi'];
+                $diachiDuocChon  = $phienDiaChi['diachiDuocChon'];
 
                 require_once PATH_VIEW_MAIN;
                 return;
@@ -355,6 +368,7 @@ class CheckoutController
             return [
                 'ho_ten'         => trim((string) ($_POST['ho_ten'] ?? '')),
                 'so_dien_thoai'  => trim((string) ($_POST['so_dien_thoai'] ?? '')),
+                'email'          => trim((string) ($_POST['email'] ?? '')),
                 'che_do_dia_chi' => 'cu',
                 'diachi_id'      => 0,
                 'luu_diachi'     => $luuDiachi,
@@ -364,16 +378,24 @@ class CheckoutController
                 'xa_id'          => '',
                 'so_nha'         => '',
                 'ghi_chu'        => trim((string) ($_POST['ghi_chu'] ?? '')),
+                'thanh_toan'     => (string) ($_POST['thanh_toan'] ?? 'tien_mat'),
             ];
         }
 
         return [
-            'ho_ten'        => trim((string) ($_POST['ho_ten'] ?? '')),
-            'so_dien_thoai' => trim((string) ($_POST['so_dien_thoai'] ?? '')),
-            'email'         => trim((string) ($_POST['email'] ?? '')),
-            'dia_chi'       => trim((string) ($_POST['dia_chi'] ?? '')),
-            'ghi_chu'       => trim((string) ($_POST['ghi_chu'] ?? '')),
-            'thanh_toan'    => (string) ($_POST['thanh_toan'] ?? 'tien_mat'),
+            'ho_ten'         => trim((string) ($_POST['ho_ten'] ?? '')),
+            'so_dien_thoai'  => trim((string) ($_POST['so_dien_thoai'] ?? '')),
+            'email'          => trim((string) ($_POST['email'] ?? '')),
+            'che_do_dia_chi' => $cheDo,
+            'diachi_id'      => $diachiId,
+            'luu_diachi'     => $luuDiachi,
+            'dia_chi'        => trim((string) ($_POST['dia_chi'] ?? '')),
+            'tinh_id'        => trim((string) ($_POST['tinh_id'] ?? '')),
+            'huyen_id'       => '',
+            'xa_id'          => trim((string) ($_POST['xa_id'] ?? '')),
+            'so_nha'         => trim((string) ($_POST['so_nha'] ?? '')),
+            'ghi_chu'        => trim((string) ($_POST['ghi_chu'] ?? '')),
+            'thanh_toan'     => (string) ($_POST['thanh_toan'] ?? 'tien_mat'),
         ];
     }
 

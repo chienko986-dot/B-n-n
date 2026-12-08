@@ -22,7 +22,9 @@ match ($action) {
     'account-update'        => $isPost ? (new AccountController)->updateProfile()   : redirect_to(BASE_URL . '?action=account'),
     'account-password'      => $isPost ? (new AccountController)->changePassword()  : redirect_to(BASE_URL . '?action=account'),
     'orders'                => (new AccountController)->orders(),
-    'order-detail'          => (new AccountController)->orderDetail(),
+    'order-detail'          => (isset($_GET['ma_don']) || !isset($_GET['id']))
+                                    ? (new CheckoutController)->detail()
+                                    : (new AccountController)->orderDetail(),
 
     // ---------- GIỎ HÀNG (PHP Session) ----------
     'cart'                  => (new CartController)->index(),
@@ -35,7 +37,12 @@ match ($action) {
     'checkout'              => (new CheckoutController)->index(),
     'checkout-post'         => $isPost ? (new CheckoutController)->placeOrder() : redirect_to(BASE_URL . '?action=cart'),
     'order-success'         => (new CheckoutController)->success(),
-    'order-detail'          => (new CheckoutController)->detail(),
+    'payment-qr'            => (new CheckoutController)->paymentQr(),
+
+    // ---------- SỔ ĐỊA CHỈ (chọn nhanh khi đặt hàng) ----------
+    'address-save'          => $isPost ? (new AddressController)->save()         : redirect_to(BASE_URL . '?action=checkout'),
+    'address-delete'        => $isPost ? (new AddressController)->delete()       : redirect_to(BASE_URL . '?action=checkout'),
+    'address-set-default'   => $isPost ? (new AddressController)->setDefault()   : redirect_to(BASE_URL . '?action=account'),
 
     'vnpay-return'          => (new PaymentController)->vnpayReturn(),
     'vnpay-ipn'             => (new PaymentController)->vnpayIpn(),
