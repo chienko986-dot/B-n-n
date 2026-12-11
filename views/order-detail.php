@@ -7,7 +7,6 @@ $maDon   = $maDon ?? (string) ($don['ma_don'] ?? '');
 $thanhToan = [
     'tien_mat'     => ['Thanh toán khi nhận hàng (COD)', 'bi-truck'],
     'chuyen_khoan' => ['Chuyển khoản ngân hàng', 'bi-bank'],
-    'vnpay'        => ['Thanh toán online qua VNPay', 'bi-credit-card-2-front'],
 ];
 
 $phuongThuc = $don ? ($thanhToan[$don['phuong_thuc'] ?? ''] ?? $thanhToan['tien_mat']) : null;
@@ -156,19 +155,6 @@ $choXacNhanThanhToan = $don
                                 </strong>
                             </div>
                         </li>
-                        <?php if (($don['phuong_thuc'] ?? '') === 'vnpay'): ?>
-                            <li>
-                                <i class="bi bi-hash"></i>
-                                <div>
-                                    <small>Mã giao dịch VNPay</small>
-                                    <strong>
-                                        <?= !empty($don['ma_giao_dich'])
-                                            ? htmlspecialchars((string) $don['ma_giao_dich'], ENT_QUOTES, 'UTF-8')
-                                            : 'Chưa có' ?>
-                                    </strong>
-                                </div>
-                            </li>
-                        <?php endif; ?>
                         <?php if (!empty($don['ghi_chu'])): ?>
                             <li>
                                 <i class="bi bi-sticky"></i>
@@ -237,11 +223,6 @@ $choXacNhanThanhToan = $don
             <?php endif; ?>
 
             <div class="success-actions">
-                <?php if (($don['phuong_thuc'] ?? '') === 'vnpay' && !$daThanhToan): ?>
-                    <a href="<?= BASE_URL ?>?action=vnpay-pay&ma_don=<?= urlencode($don['ma_don']) ?>" class="btn btn-brand btn-lg">
-                        <i class="bi bi-arrow-repeat"></i> Thanh toán lại qua VNPay
-                    </a>
-                <?php endif; ?>
                 <?php if ($choXacNhanThanhToan): ?>
                     <a href="<?= BASE_URL ?>?action=payment-qr&ma=<?= urlencode($don['ma_don']) ?>" class="btn btn-brand btn-lg">
                         <i class="bi bi-qr-code"></i> Xem mã QR chuyển khoản

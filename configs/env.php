@@ -1,7 +1,7 @@
 <?php
 
 // Doc file .env (neu co) vao moi truong — khong ghi de bien he thong da co
-// Dung chung cho DB, VNPay, ngan hang... (xem .env.example)
+// Dung chung cho DB, ngan hang... (xem .env.example)
 $envFile = __DIR__ . '/../.env';
 
 if (is_readable($envFile)) {
@@ -86,15 +86,6 @@ define('DB_OPTIONS', [
 // Quy tac phi giao hang (dung cho tinh nang dat hang)
 define('PHI_GIAO_HANG',    30000);  // phi giao hang mac dinh
 define('MIEN_PHI_GIAO_TU', 99000);  // mien phi giao hang voi don tu 99.000đ
-
-define('VNP_TMNCODE', getenv('VNP_TMNCODE') ?: '');
-define('VNP_HASHSECRET', getenv('VNP_HASHSECRET') ?: '');
-define('VNP_PAY_URL', getenv('VNP_PAY_URL') ?: 'https://sandbox.vnpayment.vn/paymentv2/vpcpay.html');
-// Return/IPN dung file rieng (khong co query string) de VNPay them tham so
-// bang "?" van khong lam loi action=vnpay-return / vnpay-ipn
-define('VNP_RETURN_URL', getenv('VNP_RETURN_URL') ?: (BASE_URL . 'vnpay_return.php'));
-define('VNP_IPN_URL', getenv('VNP_IPN_URL') ?: (BASE_URL . 'vnpay_ipn.php'));
-define('VNP_EXPIRE_MINUTES', (int) (getenv('VNP_EXPIRE_MINUTES') ?: 15));
 
 // Thong tin ngan hang nhan tien cho chuyen khoan (VietQR)
 define('BANK_NAME', getenv('BANK_NAME') ?: '');

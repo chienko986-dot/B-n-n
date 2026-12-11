@@ -175,20 +175,7 @@ $choXacNhanThanhToan = order_awaiting_payment_confirm($don['trang_thai'], $phuon
                     <strong><?= format_price($tong) ?></strong>
                 </div>
 
-                <?php if ($phuongThuc === 'vnpay'): ?>
-                    <p class="summary-note">
-                        <i class="bi <?= $daThanhToan ? 'bi-credit-card-2-front' : 'bi-exclamation-circle' ?>"></i>
-                        <?php if ($daThanhToan): ?>
-                            Đã thanh toán online qua VNPay
-                            <?php if (!empty($don['ma_giao_dich'])): ?>
-                                · Mã giao dịch <?= htmlspecialchars((string) $don['ma_giao_dich'], ENT_QUOTES, 'UTF-8') ?>
-                            <?php endif; ?>
-                        <?php else: ?>
-                            Bạn chưa hoàn tất thanh toán online.
-                            <a href="<?= BASE_URL ?>?action=vnpay-pay&ma_don=<?= urlencode($don['ma_don']) ?>" class="fw-bold">Thanh toán lại</a>.
-                        <?php endif; ?>
-                    </p>
-                <?php elseif ($phuongThuc === 'chuyen_khoan'): ?>
+                <?php if ($phuongThuc === 'chuyen_khoan'): ?>
                     <p class="summary-note">
                         <i class="bi bi-bank"></i>
                         <?php if ($choXacNhanThanhToan): ?>

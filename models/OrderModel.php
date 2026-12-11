@@ -19,28 +19,11 @@ class OrderModel extends BaseModel
         return in_array($column, $colsCache[$table], true);
     }
 
-    private function supportsPaymentMethod($method)
-    {
-        static $types = [];
-
-        if (!isset($types['phuong_thuc'])) {
-            $stmt = $this->pdo->query("SHOW COLUMNS FROM thanhtoan LIKE 'phuong_thuc'");
-            $row = $stmt->fetch();
-            $types['phuong_thuc'] = (string) ($row['Type'] ?? '');
-        }
-
-        return strpos($types['phuong_thuc'], "'" . $method . "'") !== false;
-    }
-
     private function thanhToanColumns()
     {
-        $cotBao = $this->hasColumn('thanhtoan', 'bao_chuyen_khoan')
+        return $this->hasColumn('thanhtoan', 'bao_chuyen_khoan')
             ? 'tt.bao_chuyen_khoan'
             : '0 AS bao_chuyen_khoan';
-
-        return $this->hasColumn('thanhtoan', 'ma_giao_dich')
-            ? "tt.ma_giao_dich, tt.ma_ket_qua, tt.ngan_hang, $cotBao"
-            : "NULL AS ma_giao_dich, NULL AS ma_ket_qua, NULL AS ngan_hang, $cotBao";
     }
 
     // ========================================================
@@ -55,7 +38,7 @@ class OrderModel extends BaseModel
      *                         'nguoidung_id','diachi_id']
      * @param array $chiTiet   [['id' => id_mon, 'so_luong' => 2], ...]
      * @param int   $phiGiaoHang
-     * @param string $phuongThuc 'tien_mat' | 'chuyen_khoan' | 'vnpay'
+     * @param string $phuongThuc 'tien_mat' | 'chuyen_khoan'
      * @return array thong tin don hang vua tao
      * @throws Exception neu du lieu khong hop le hoac khong du ton kho
      */
@@ -65,14 +48,9 @@ class OrderModel extends BaseModel
             throw new Exception('Giỏ hàng đang trống, vui lòng chọn món trước khi đặt hàng.');
         }
 
-        $phuongThuc = in_array($phuongThuc, ['tien_mat', 'chuyen_khoan', 'vnpay'], true)
+        $phuongThuc = in_array($phuongThuc, ['tien_mat', 'chuyen_khoan'], true)
             ? $phuongThuc
             : 'tien_mat';
-
-        if ($phuongThuc === 'vnpay'
-            && (!VnpayModel::isConfigured() || !$this->supportsPaymentMethod('vnpay'))) {
-            throw new Exception('VNPay chưa được cấu hình cho hệ thống, vui lòng chọn hình thức thanh toán khác.');
-        }
 
         // Bat dau transaction
         $this->pdo->beginTransaction();
@@ -342,81 +320,6 @@ class OrderModel extends BaseModel
         throw new Exception('Không tạo được mã đơn hàng, vui lòng thử lại.');
     }
 
-    public function markVnpayPaid($maDon, array $ketQua)
-    {
-        $maDon = trim((string) $maDon);
-
-        if ($maDon === '') {
-            return ['ok' => false, 'error' => '01', 'message' => 'Thiếu mã đơn hàng.'];
-        }
-
-        $this->pdo->beginTransaction();
-
-        try {
-            $stmt = $this->pdo->prepare(
-                "SELECT dh.id, dh.tong_tien, dh.phi_giao_hang,
-                        tt.id AS tt_id, tt.trang_thai, tt.so_tien
-                 FROM donhang dh
-                 LEFT JOIN thanhtoan tt ON tt.donhang_id = dh.id
-                 WHERE dh.ma_don = ? LIMIT 1"
-            );
-            $stmt->execute([$maDon]);
-            $don = $stmt->fetch();
-
-            if (!$don || !$don['tt_id']) {
-                $this->pdo->rollBack();
-                return ['ok' => false, 'error' => '01', 'message' => 'Không tìm thấy đơn hàng.'];
-            }
-
-            $tongTien = (float) $don['tong_tien'] + (float) $don['phi_giao_hang'];
-            $soTienTra = (float) ($ketQua['amount'] ?? 0);
-
-            if (abs($soTienTra - $tongTien) > 0.01) {
-                $this->pdo->rollBack();
-                return ['ok' => false, 'error' => '04', 'message' => 'Số tiền thanh toán không khớp với đơn hàng.'];
-            }
-
-            if ($don['trang_thai'] === 'da_tt') {
-                $this->pdo->commit();
-                return ['ok' => true, 'already' => true, 'message' => 'Đơn hàng đã được xác nhận thanh toán trước đó.'];
-            }
-
-            $maGiaoDich = substr((string) ($ketQua['giao_dich'] ?? ''), 0, 50);
-            $maKetQua = substr((string) ($ketQua['ma_ket_qua'] ?? ''), 0, 20);
-            $nganHang = substr((string) ($ketQua['ngan_hang'] ?? ''), 0, 50);
-
-            if ($this->hasColumn('thanhtoan', 'ma_giao_dich')) {
-                $sql = "UPDATE thanhtoan
-                        SET trang_thai = 'da_tt', ngay_thanh_toan = NOW(),
-                            ma_giao_dich = ?, ma_ket_qua = ?, ngan_hang = ?
-                        WHERE id = ? AND trang_thai = 'chua_tt'";
-                $params = [$maGiaoDich, $maKetQua, $nganHang, $don['tt_id']];
-            } else {
-                $sql = "UPDATE thanhtoan
-                        SET trang_thai = 'da_tt', ngay_thanh_toan = NOW()
-                        WHERE id = ? AND trang_thai = 'chua_tt'";
-                $params = [$don['tt_id']];
-            }
-
-            $stmt = $this->pdo->prepare($sql);
-            $stmt->execute($params);
-
-            if ($stmt->rowCount() !== 1) {
-                $this->pdo->rollBack();
-                return ['ok' => false, 'error' => '02', 'message' => 'Đơn hàng đã được xác nhận thanh toán trước đó.'];
-            }
-
-            $this->pdo->commit();
-
-            return ['ok' => true, 'already' => false, 'message' => 'Xác nhận thanh toán VNPay thành công.'];
-        } catch (Throwable $e) {
-            if ($this->pdo->inTransaction()) {
-                $this->pdo->rollBack();
-            }
-            return ['ok' => false, 'error' => '99', 'message' => $e->getMessage()];
-        }
-    }
-
     /**
      * Khach bao da chuyen khoan (nut "Toi da chuyen khoan" tren trang QR).
      * @param string $maDon
@@ -633,7 +536,7 @@ class OrderModel extends BaseModel
 
             if ($status === 'hoan_thanh') {
                 $ttStmt = $this->pdo->prepare(
-                    "UPDATE THANHTOAN SET trang_thai = 'da_tt', ngay_thanh_toan = NOW() WHERE donhang_id = ? AND trang_thai = 'chua_tt' AND phuong_thuc <> 'vnpay'"
+                    "UPDATE THANHTOAN SET trang_thai = 'da_tt', ngay_thanh_toan = NOW() WHERE donhang_id = ? AND trang_thai = 'chua_tt'"
                 );
                 $ttStmt->execute([$id]);
             }

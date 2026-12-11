@@ -131,11 +131,7 @@
                                 <small class="text-muted"><?= date('H:i - d/m/Y', strtotime($order['ngay_dat'])) ?></small>
                             </td>
                             <td>
-                                <?php if (($order['phuong_thuc'] ?? '') === 'vnpay'): ?>
-                                    <span class="badge bg-primary-subtle text-primary border border-primary-subtle d-block mb-1">
-                                        <i class="bi bi-credit-card-2-front me-1"></i>VNPay
-                                    </span>
-                                <?php elseif (($order['phuong_thuc'] ?? '') === 'chuyen_khoan'): ?>
+                                <?php if (($order['phuong_thuc'] ?? '') === 'chuyen_khoan'): ?>
                                     <span class="badge bg-info-subtle text-info border border-info-subtle d-block mb-1">
                                         <i class="bi bi-credit-card me-1"></i>Chuyển khoản
                                     </span>
