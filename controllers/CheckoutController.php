@@ -347,6 +347,61 @@ class CheckoutController
     }
 
     /**
+     * API JSON: lay trang thai don hang hien tai (de phia khach poll cap nhat).
+     * - GET ?action=order-status&ma=DH...       (1 don)
+     * - GET ?action=order-status&ma=DH1,DH2,... (nhieu don - trang danh sach)
+     * - Quyen xem giong trang chi tiet don (biet ma don la xem duoc)
+     */
+    public function statusJson()
+    {
+        header('Content-Type: application/json; charset=utf-8');
+
+        $maParam = (string) ($_GET['ma'] ?? '');
+        $dsMa    = array_slice(
+            array_filter(array_map('trim', explode(',', $maParam))),
+            0,
+            20
+        );
+
+        if (!$dsMa) {
+            echo json_encode(['ok' => false, 'message' => 'Thiếu mã đơn hàng.', 'orders' => []], JSON_UNESCAPED_UNICODE);
+            return;
+        }
+
+        $orderModel = new OrderModel();
+        $orders     = [];
+
+        foreach ($dsMa as $maDon) {
+            $donHang = $orderModel->findByMaDon($maDon);
+
+            if (!$donHang) {
+                continue;
+            }
+
+            $don         = $donHang['donhang'];
+            $phuongThuc  = (string) ($don['phuong_thuc'] ?? '');
+            $daThanhToan = ($don['trang_thai_thanh_toan'] ?? '') === 'da_tt';
+
+            [$label, $icon, $tone] = order_status_display($don['trang_thai'], $phuongThuc, $daThanhToan);
+
+            $orders[] = [
+                'ma_don'     => (string) $don['ma_don'],
+                'trang_thai' => (string) $don['trang_thai'],
+                'da_tt'      => $daThanhToan ? '1' : '0',
+                'label'      => $label,
+                'icon'       => $icon,
+                'tone'       => $tone,
+            ];
+        }
+
+        echo json_encode([
+            'ok'     => $orders !== [],
+            'message' => $orders !== [] ? '' : 'Không tìm thấy đơn hàng.',
+            'orders' => $orders,
+        ], JSON_UNESCAPED_UNICODE);
+    }
+
+    /**
      * Lay du lieu tu form.
      * @return array
      */

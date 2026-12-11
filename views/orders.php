@@ -9,15 +9,6 @@
 
 $flash = get_flash();
 
-$trangThai = [
-    'cho_xac_nhan'   => ['Đã tiếp nhận', 'bi-clock-history', 'warning'],
-    'dang_chuan_bi'  => ['Đang chuẩn bị', 'bi-box-seam', 'warning'],
-    'cho_shipper_lay' => ['Chờ shipper lấy hàng', 'bi-bag-check', 'info'],
-    'dang_giao'      => ['Đang giao hàng', 'bi-truck', 'info'],
-    'hoan_thanh'     => ['Hoàn thành', 'bi-check-circle-fill', 'success'],
-    'huy'            => ['Đã hủy', 'bi-x-circle-fill', 'danger'],
-];
-
 $phuongThucNhan = [
     'tien_mat'      => ['COD', 'bi-cash-coin'],
     'chuyen_khoan'  => ['Chuyển khoản', 'bi-bank'],
@@ -58,14 +49,15 @@ $phuongThucNhan = [
         <?php else: ?>
             <div class="order-history">
                 <?php foreach ($dsDon as $don):
-                    $status = $trangThai[$don['trang_thai']] ?? $trangThai['cho_xac_nhan'];
                     $tong   = (float) $don['tong_tien'] + (float) $don['phi_giao_hang'];
 
-                    // Chuyen khoan chua duoc admin xac nhan tien -> chua coi la dat hang thanh cong
-                    if (($don['phuong_thuc'] ?? '') === 'chuyen_khoan'
-                        && ($don['trang_thai_tt'] ?? '') !== 'da_tt') {
-                        $status = ['Chờ xác nhận thanh toán', 'bi-hourglass-split', 'warning'];
-                    }
+                    // Trang thai hien thi (nguon duy nhat: order_status_display - trung voi API poll)
+                    $daThanhToanList = (($don['trang_thai_tt'] ?? '') === 'da_tt');
+                    $status = order_status_display(
+                        $don['trang_thai'],
+                        (string) ($don['phuong_thuc'] ?? ''),
+                        $daThanhToanList
+                    );
                 ?>
                     <article class="order-card">
                         <div class="order-card-head">
@@ -79,7 +71,10 @@ $phuongThucNhan = [
                                     <?= date('d/m/Y H:i', strtotime($don['ngay_dat'])) ?>
                                 </span>
                             </div>
-                            <span class="status-badge status-<?= $status[2] ?>">
+                            <span class="status-badge status-<?= $status[2] ?>"
+                                  data-order-ma="<?= htmlspecialchars($don['ma_don'], ENT_QUOTES, 'UTF-8') ?>"
+                                  data-order-tt="<?= $daThanhToanList ? '1' : '0' ?>"
+                                  data-order-label="<?= htmlspecialchars($status[0], ENT_QUOTES, 'UTF-8') ?>">
                                 <i class="bi <?= $status[1] ?>"></i> <?= $status[0] ?>
                             </span>
                         </div>

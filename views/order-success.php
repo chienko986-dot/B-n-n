@@ -18,25 +18,14 @@ $tong    = (float) $don['tong_thanh_toan'];
 $phuongThuc    = (string) ($don['phuong_thuc'] ?? 'tien_mat');
 $laChuyenKhoan = $phuongThuc === 'chuyen_khoan';
 
-// Trang thai don hang bang tieng Viet
-$trangThai = [
-    'dang_chuan_bi' => ['Quán đang chuẩn bị món', 'bi-fire', 'warning'],
-    'cho_shipper_lay' => ['Đang đợi shipper đến lấy', 'bi-box-seam', 'info'],
-    'cho_xac_nhan' => ['Đã tiếp nhận', 'bi-clock-history', 'warning'],
-    'dang_giao'    => ['Đang giao hàng', 'bi-truck', 'info'],
-    'hoan_thanh'   => ['Hoàn thành', 'bi-check-circle-fill', 'success'],
-    'huy'          => ['Đã hủy', 'bi-x-circle-fill', 'danger'],
-];
-$status = $trangThai[$don['trang_thai']] ?? $trangThai['cho_xac_nhan'];
-$phuongThuc = $don['phuong_thuc'] ?? 'tien_mat';
 $daThanhToan = ($don['trang_thai_thanh_toan'] ?? '') === 'da_tt';
 
-// Chuyen khoan: chi coi la "dat hang thanh cong" khi admin da xac nhan nhan tien
-$choXacNhanThanhToan = $laChuyenKhoan && !$daThanhToan;
+// Trang thai don hang (nguon duy nhat: order_status_display - trung voi API poll)
+$status = order_status_display($don['trang_thai'], $phuongThuc, $daThanhToan);
 
-if ($choXacNhanThanhToan) {
-    $status = ['Chờ xác nhận thanh toán', 'bi-hourglass-split', 'warning'];
-}
+// Chuyen khoan: chi coi la "dat hang thanh cong" khi admin da xac nhan nhan tien
+// va don van o buoc dau (neu admin da day trang thai don thi hien trang thai that)
+$choXacNhanThanhToan = order_awaiting_payment_confirm($don['trang_thai'], $phuongThuc, $daThanhToan);
 ?>
 
 <section class="section shop-page">
@@ -62,9 +51,13 @@ if ($choXacNhanThanhToan) {
                 <strong><?= htmlspecialchars($don['ma_don'], ENT_QUOTES, 'UTF-8') ?></strong>
             </div>
 
-            <span class="status-badge status-<?= $status[2] ?>">
-                <i class="bi <?= $status[1] ?>"></i> <?= $status[0] ?>
-            </span>
+                <span class="status-badge status-<?= $status[2] ?>"
+                      data-order-ma="<?= htmlspecialchars($don['ma_don'], ENT_QUOTES, 'UTF-8') ?>"
+                      data-order-tt="<?= $daThanhToan ? '1' : '0' ?>"
+                      data-order-label="<?= htmlspecialchars($status[0], ENT_QUOTES, 'UTF-8') ?>"
+                      data-order-reload="1">
+                    <i class="bi <?= $status[1] ?>"></i> <?= $status[0] ?>
+                </span>
         </div>
 
         <div class="success-layout">
@@ -198,11 +191,16 @@ if ($choXacNhanThanhToan) {
                 <?php elseif ($phuongThuc === 'chuyen_khoan'): ?>
                     <p class="summary-note">
                         <i class="bi bi-bank"></i>
-                        Chuyển khoản ngân hàng. Đơn hàng sẽ được xác nhận sau khi đối soát thanh toán.
-                        <a href="<?= BASE_URL ?>?action=payment-qr&ma=<?= urlencode($don['ma_don']) ?>" class="fw-bold">
-                            Xem mã QR chuyển khoản
-                        </a>.
+                        <?php if ($choXacNhanThanhToan): ?>
+                            Quét mã QR bên dưới để chuyển khoản. Cửa hàng xác nhận đã nhận tiền thì đơn mới được xác nhận.
+                        <?php else: ?>
+                            Đã được xác nhận chuyển khoản. Cảm ơn bạn!
+                        <?php endif; ?>
                     </p>
+
+                    <?php if ($choXacNhanThanhToan): ?>
+                        <?php require PATH_VIEW . 'partials/qr-transfer.php'; ?>
+                    <?php endif; ?>
                 <?php else: ?>
                     <p class="summary-note">
                         <i class="bi bi-cash-coin"></i>

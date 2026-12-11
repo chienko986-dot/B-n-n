@@ -1845,6 +1845,41 @@ a.auth-user:hover {
     color: #7cf0c4;
 }
 
+/* Toast cap nhat trang thai don hang (poll tu phia khach) */
+.order-toast {
+    position: fixed;
+    left: 50%;
+    bottom: 28px;
+    z-index: 1090;
+    transform: translate(-50%, 20px);
+    display: flex;
+    align-items: center;
+    gap: .6rem;
+    max-width: min(92vw, 460px);
+    padding: .85rem 1.3rem;
+    border-radius: 999px;
+    background: var(--ink);
+    color: #fff;
+    font-size: .9rem;
+    font-weight: 600;
+    text-align: left;
+    box-shadow: 0 14px 40px rgba(43, 38, 64, .28);
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity .25s ease, transform .25s ease, visibility .25s ease;
+}
+
+.order-toast.is-visible {
+    opacity: 1;
+    visibility: visible;
+    transform: translate(-50%, 0);
+}
+
+.order-toast i {
+    flex: 0 0 auto;
+    color: #7cf0c4;
+}
+
 .cart-drawer {
     --bs-offcanvas-width: min(460px, 100vw);
     border: 0;
