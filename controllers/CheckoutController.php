@@ -306,17 +306,21 @@ class CheckoutController
             redirect_to(BASE_URL . '?action=order-success');
         }
 
-        // POST: khach bao da chuyen khoan -> thong bao cho cua hang xac nhan
+        // POST: khach bao da chuyen khoan -> ghi nhan cho cua hang xac nhan
         if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
             if (!is_valid_csrf_token($_POST['_csrf_token'] ?? null)) {
                 set_flash('error', 'Phiên làm việc đã hết hạn, vui lòng tải lại trang.');
             } else {
+                $orderModel->baoChuyenKhoan($maDon);
                 set_flash('success', 'Đã ghi nhận! Cửa hàng sẽ kiểm tra và xác nhận chuyển khoản của bạn trong ít phút.');
             }
             redirect_to(BASE_URL . '?action=payment-qr&ma=' . urlencode($maDon));
         }
 
         $tong = (float) $don['tong_tien'] + (float) $don['phi_giao_hang'];
+
+        // Chua cau hinh tai khoan ngan hang trong .env -> khach khong quet duoc QR
+        $thieuNganHang = (BANK_CODE === '' || BANK_ACCOUNT === '');
 
         // Anh QR VietQR (ngan hang thuc - can internet de tai anh)
         $qrUrl = sprintf(
@@ -331,7 +335,7 @@ class CheckoutController
         // Chuoi thong tin chuyen khoan (dung de tao QR offline khi khong load duoc anh VietQR)
         $qrText = sprintf(
             "Chuyen khoan %s\nTai khoan: %s\nChu tai khoan: %s\nSo tien: %s VND\nNoi dung: %s",
-            BANK_NAME,
+            BANK_NAME !== '' ? BANK_NAME : 'Ngan hang',
             BANK_ACCOUNT,
             BANK_ACCOUNT_NAME,
             number_format($tong, 0, '', ''),
@@ -342,6 +346,61 @@ class CheckoutController
         $view  = 'payment-qr';
 
         require_once PATH_VIEW_MAIN;
+    }
+
+    /**
+     * API JSON: lay trang thai don hang hien tai (de phia khach poll cap nhat).
+     * - GET ?action=order-status&ma=DH...       (1 don)
+     * - GET ?action=order-status&ma=DH1,DH2,... (nhieu don - trang danh sach)
+     * - Quyen xem giong trang chi tiet don (biet ma don la xem duoc)
+     */
+    public function statusJson()
+    {
+        header('Content-Type: application/json; charset=utf-8');
+
+        $maParam = (string) ($_GET['ma'] ?? '');
+        $dsMa    = array_slice(
+            array_filter(array_map('trim', explode(',', $maParam))),
+            0,
+            20
+        );
+
+        if (!$dsMa) {
+            echo json_encode(['ok' => false, 'message' => 'Thiếu mã đơn hàng.', 'orders' => []], JSON_UNESCAPED_UNICODE);
+            return;
+        }
+
+        $orderModel = new OrderModel();
+        $orders     = [];
+
+        foreach ($dsMa as $maDon) {
+            $donHang = $orderModel->findByMaDon($maDon);
+
+            if (!$donHang) {
+                continue;
+            }
+
+            $don         = $donHang['donhang'];
+            $phuongThuc  = (string) ($don['phuong_thuc'] ?? '');
+            $daThanhToan = ($don['trang_thai_thanh_toan'] ?? '') === 'da_tt';
+
+            [$label, $icon, $tone] = order_status_display($don['trang_thai'], $phuongThuc, $daThanhToan);
+
+            $orders[] = [
+                'ma_don'     => (string) $don['ma_don'],
+                'trang_thai' => (string) $don['trang_thai'],
+                'da_tt'      => $daThanhToan ? '1' : '0',
+                'label'      => $label,
+                'icon'       => $icon,
+                'tone'       => $tone,
+            ];
+        }
+
+        echo json_encode([
+            'ok'     => $orders !== [],
+            'message' => $orders !== [] ? '' : 'Không tìm thấy đơn hàng.',
+            'orders' => $orders,
+        ], JSON_UNESCAPED_UNICODE);
     }
 
     /**

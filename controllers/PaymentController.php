@@ -31,7 +31,8 @@ class PaymentController
         } elseif ($ketQua['success']) {
             $xacNhan = $orderModel->markVnpayPaid($maDon, $ketQua);
 
-            if ($xacNhan['ok']) {
+            // '02' = IPN da truoc confirm (race) -> don van coi da thanh toan
+            if ($xacNhan['ok'] || ($xacNhan['error'] ?? '') === '02') {
                 $ketQua['paid'] = true;
                 $ketQua['message'] = $xacNhan['message'];
                 $_SESSION['ma_don_hang'] = $maDon;
@@ -106,7 +107,7 @@ class PaymentController
         }
 
         try {
-            redirect_to(VnpayModel::buildPaymentUrl($donHang['donhang']));
+            redirect_to(VnpayModel::buildPaymentUrl($donHang['donhang'], true));
         } catch (Exception $e) {
             set_flash('error', $e->getMessage());
             redirect_to($urlChiTiet);

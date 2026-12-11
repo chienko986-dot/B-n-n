@@ -898,6 +898,8 @@
 .status-info    { background: var(--sky);    color: var(--sky-deep); }
 .status-success { background: var(--mint);   color: var(--mint-deep); }
 .status-danger  { background: var(--pink);   color: var(--pink-deep); }
+.status-secondary { background: #e9ecef; color: #495057; }
+.status-primary   { background: var(--brand-soft); color: var(--brand-700); }
 
 .success-layout {
     display: grid;

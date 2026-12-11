@@ -73,9 +73,11 @@
     </button>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>window.APP_BASE_URL = <?= json_encode(BASE_URL, JSON_UNESCAPED_SLASHES) ?>;</script>
     <script src="<?= BASE_URL ?>assets/js/main.js"></script>
     <script src="<?= BASE_URL ?>assets/js/cart.js"></script>
     <script src="<?= BASE_URL ?>assets/js/checkout.js"></script>
+    <script src="<?= BASE_URL ?>assets/js/order-status.js"></script>
 </body>
 
 </html>

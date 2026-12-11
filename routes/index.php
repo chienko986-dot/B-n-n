@@ -38,6 +38,7 @@ match ($action) {
     'checkout-post'         => $isPost ? (new CheckoutController)->placeOrder() : redirect_to(BASE_URL . '?action=cart'),
     'order-success'         => (new CheckoutController)->success(),
     'payment-qr'            => (new CheckoutController)->paymentQr(),
+    'order-status'          => (new CheckoutController)->statusJson(),
 
     // ---------- SỔ ĐỊA CHỈ (chọn nhanh khi đặt hàng) ----------
     'address-save'          => $isPost ? (new AddressController)->save()         : redirect_to(BASE_URL . '?action=checkout'),

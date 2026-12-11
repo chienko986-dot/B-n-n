@@ -1,5 +1,37 @@
 <?php
 
+// Doc file .env (neu co) vao moi truong — khong ghi de bien he thong da co
+// Dung chung cho DB, VNPay, ngan hang... (xem .env.example)
+$envFile = __DIR__ . '/../.env';
+
+if (is_readable($envFile)) {
+    $envLines = file($envFile, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) ?: [];
+
+    foreach ($envLines as $envLine) {
+        $envLine = trim($envLine);
+
+        if ($envLine === '' || $envLine[0] === '#' || strpos($envLine, '=') === false) {
+            continue;
+        }
+
+        [$envKey, $envValue] = explode('=', $envLine, 2);
+        $envKey   = trim($envKey);
+        $envValue = trim($envValue);
+
+        // Bo dau ngoac kép / ngoac don neu co
+        if ($envValue !== '' && ($envValue[0] === '"' || $envValue[0] === "'")
+            && substr($envValue, -1) === $envValue[0]) {
+            $envValue = substr($envValue, 1, -1);
+        }
+
+        if ($envKey !== '' && getenv($envKey) === false) {
+            putenv($envKey . '=' . $envValue);
+            $_ENV[$envKey] = $envValue;
+        }
+    }
+    unset($envFile, $envLines, $envLine, $envKey, $envValue);
+}
+
 // Tu dong phat hien BASE_URL de khong bi loi session khi chay tren port khac
 // (vi du: localhost:8000 cua php -S hoac localhost cua Apache/Laragon)
 $httpProtocol = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
@@ -58,5 +90,14 @@ define('MIEN_PHI_GIAO_TU', 99000);  // mien phi giao hang voi don tu 99.000đ
 define('VNP_TMNCODE', getenv('VNP_TMNCODE') ?: '');
 define('VNP_HASHSECRET', getenv('VNP_HASHSECRET') ?: '');
 define('VNP_PAY_URL', getenv('VNP_PAY_URL') ?: 'https://sandbox.vnpayment.vn/paymentv2/vpcpay.html');
-define('VNP_RETURN_URL', getenv('VNP_RETURN_URL') ?: (BASE_URL . '?action=vnpay-return'));
+// Return/IPN dung file rieng (khong co query string) de VNPay them tham so
+// bang "?" van khong lam loi action=vnpay-return / vnpay-ipn
+define('VNP_RETURN_URL', getenv('VNP_RETURN_URL') ?: (BASE_URL . 'vnpay_return.php'));
+define('VNP_IPN_URL', getenv('VNP_IPN_URL') ?: (BASE_URL . 'vnpay_ipn.php'));
 define('VNP_EXPIRE_MINUTES', (int) (getenv('VNP_EXPIRE_MINUTES') ?: 15));
+
+// Thong tin ngan hang nhan tien cho chuyen khoan (VietQR)
+define('BANK_NAME', getenv('BANK_NAME') ?: '');
+define('BANK_CODE', getenv('BANK_CODE') ?: '');
+define('BANK_ACCOUNT', getenv('BANK_ACCOUNT') ?: '');
+define('BANK_ACCOUNT_NAME', getenv('BANK_ACCOUNT_NAME') ?: '');

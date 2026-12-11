@@ -9,11 +9,10 @@
 
 $flash = get_flash();
 
-$trangThai = [
-    'cho_xac_nhan' => ['Đã tiếp nhận', 'bi-clock-history', 'warning'],
-    'dang_giao'    => ['Đang giao hàng', 'bi-truck', 'info'],
-    'hoan_thanh'   => ['Hoàn thành', 'bi-check-circle-fill', 'success'],
-    'huy'          => ['Đã hủy', 'bi-x-circle-fill', 'danger'],
+$phuongThucNhan = [
+    'tien_mat'      => ['COD', 'bi-cash-coin'],
+    'chuyen_khoan'  => ['Chuyển khoản', 'bi-bank'],
+    'vnpay'         => ['VNPay', 'bi-credit-card-2-front'],
 ];
 ?>
 
@@ -50,8 +49,15 @@ $trangThai = [
         <?php else: ?>
             <div class="order-history">
                 <?php foreach ($dsDon as $don):
-                    $status = $trangThai[$don['trang_thai']] ?? $trangThai['cho_xac_nhan'];
                     $tong   = (float) $don['tong_tien'] + (float) $don['phi_giao_hang'];
+
+                    // Trang thai hien thi (nguon duy nhat: order_status_display - trung voi API poll)
+                    $daThanhToanList = (($don['trang_thai_tt'] ?? '') === 'da_tt');
+                    $status = order_status_display(
+                        $don['trang_thai'],
+                        (string) ($don['phuong_thuc'] ?? ''),
+                        $daThanhToanList
+                    );
                 ?>
                     <article class="order-card">
                         <div class="order-card-head">
@@ -65,7 +71,10 @@ $trangThai = [
                                     <?= date('d/m/Y H:i', strtotime($don['ngay_dat'])) ?>
                                 </span>
                             </div>
-                            <span class="status-badge status-<?= $status[2] ?>">
+                            <span class="status-badge status-<?= $status[2] ?>"
+                                  data-order-ma="<?= htmlspecialchars($don['ma_don'], ENT_QUOTES, 'UTF-8') ?>"
+                                  data-order-tt="<?= $daThanhToanList ? '1' : '0' ?>"
+                                  data-order-label="<?= htmlspecialchars($status[0], ENT_QUOTES, 'UTF-8') ?>">
                                 <i class="bi <?= $status[1] ?>"></i> <?= $status[0] ?>
                             </span>
                         </div>
@@ -73,10 +82,12 @@ $trangThai = [
                         <div class="order-card-body">
                             <div class="order-meta">
                                 <span><i class="bi bi-bag"></i> <?= (int) $don['so_mon'] ?> món / <?= (int) $don['so_luong_tong'] ?> phần</span>
-                                <?php if (!empty($don['phuong_thuc'])): ?>
+                                <?php if (!empty($don['phuong_thuc'])):
+                                    $pt = $phuongThucNhan[$don['phuong_thuc']] ?? $phuongThucNhan['tien_mat'];
+                                ?>
                                     <span>
-                                        <i class="bi <?= $don['phuong_thuc'] === 'chuyen_khoan' ? 'bi-bank' : 'bi-cash-coin' ?>"></i>
-                                        <?= $don['phuong_thuc'] === 'chuyen_khoan' ? 'Chuyển khoản' : 'COD' ?>
+                                        <i class="bi <?= $pt[1] ?>"></i>
+                                        <?= $pt[0] ?>
                                     </span>
                                 <?php endif; ?>
                             </div>

@@ -10,7 +10,17 @@
  */
 
 $flash       = get_flash();
-$daThanhToan = ($don['trang_thai_tt'] ?? '') === 'da_tt';
+$daThanhToan = ($don['trang_thai_thanh_toan'] ?? '') === 'da_tt';
+
+// Nhan trang thai TIEN: chi con "Chờ xác nhận thanh toán" khi don van o buoc dau
+$choXacNhanThanhToan = order_awaiting_payment_confirm(
+    (string) ($don['trang_thai'] ?? ''),
+    (string) ($don['phuong_thuc'] ?? 'chuyen_khoan'),
+    $daThanhToan
+);
+$nhanTien = $daThanhToan
+    ? 'Đã thanh toán'
+    : ($choXacNhanThanhToan ? 'Chờ xác nhận thanh toán' : 'Chưa thanh toán');
 ?>
 
 <script src="<?= BASE_URL ?>assets/js/qrcode.min.js"></script>
@@ -32,6 +42,14 @@ $daThanhToan = ($don['trang_thai_tt'] ?? '') === 'da_tt';
                 <i class="bi bi-qr-code"></i> Thanh toán chuyển khoản
             </h3>
 
+            <?php if (!empty($thieuNganHang)): ?>
+                <div class="alert alert-warning shop-alert" role="alert">
+                    <i class="bi bi-exclamation-triangle-fill"></i>
+                    Cửa hàng chưa cấu hình tài khoản nhận tiền trong file <b>.env</b>
+                    (BANK_CODE / BANK_ACCOUNT). Vui lòng liên hệ cửa hàng để được hướng dẫn chuyển khoản.
+                </div>
+            <?php endif; ?>
+
             <!-- ================= THONG TIN DON ================= -->
             <div class="qr-order-top">
                 <div>
@@ -43,6 +61,18 @@ $daThanhToan = ($don['trang_thai_tt'] ?? '') === 'da_tt';
                     <strong class="qr-amount"><?= format_price($tong) ?></strong>
                 </div>
             </div>
+
+            <!-- Badge trang thai THANH TOAN (khong phai trang thai don hang) -->
+            <span class="status-badge status-<?= $daThanhToan ? 'success' : 'warning' ?>"
+                  data-order-ma="<?= htmlspecialchars($maDon, ENT_QUOTES, 'UTF-8') ?>"
+                  data-order-kind="payment"
+                  data-order-tt="<?= $daThanhToan ? '1' : '0' ?>"
+                  data-order-label="<?= htmlspecialchars($nhanTien, ENT_QUOTES, 'UTF-8') ?>"
+                  data-order-reload="1"
+                  style="margin-bottom: 1rem;">
+                <i class="bi <?= $daThanhToan ? 'bi-check-circle-fill' : 'bi-hourglass-split' ?>"></i>
+                <?= htmlspecialchars($nhanTien, ENT_QUOTES, 'UTF-8') ?>
+            </span>
 
             <?php if ($daThanhToan): ?>
 
@@ -142,12 +172,19 @@ $daThanhToan = ($don['trang_thai_tt'] ?? '') === 'da_tt';
                 </p>
 
                 <!-- ================= NUT BAO DA CHUYEN KHOAN ================= -->
-                <form method="post" action="<?= BASE_URL ?>?action=payment-qr&ma=<?= urlencode($maDon) ?>" class="qr-actions">
-                    <input type="hidden" name="_csrf_token" value="<?= htmlspecialchars(csrf_token(), ENT_QUOTES, 'UTF-8') ?>">
-                    <button type="submit" class="btn btn-brand btn-lg">
-                        <i class="bi bi-check2-circle"></i> Tôi đã chuyển khoản
-                    </button>
-                </form>
+                <?php if (!empty($don['bao_chuyen_khoan'])): ?>
+                    <div class="alert alert-success shop-alert mb-0" role="status">
+                        <i class="bi bi-check2-circle"></i>
+                        <b>Đã báo chuyển khoản.</b> Cửa hàng đang đối soát sao kê và sẽ xác nhận trong ít phút.
+                    </div>
+                <?php else: ?>
+                    <form method="post" action="<?= BASE_URL ?>?action=payment-qr&ma=<?= urlencode($maDon) ?>" class="qr-actions">
+                        <input type="hidden" name="_csrf_token" value="<?= htmlspecialchars(csrf_token(), ENT_QUOTES, 'UTF-8') ?>">
+                        <button type="submit" class="btn btn-brand btn-lg">
+                            <i class="bi bi-check2-circle"></i> Tôi đã chuyển khoản
+                        </button>
+                    </form>
+                <?php endif; ?>
 
             <?php endif; ?>
 

@@ -263,7 +263,11 @@
                 <?php if (($order['phuong_thuc'] ?? '') === 'chuyen_khoan' && ($order['trang_thai_tt'] ?? '') !== 'da_tt'): ?>
                     <hr class="my-2">
                     <p class="small text-muted mb-2">
-                        Khách báo đã chuyển khoản. Kiểm tra sao kê ngân hàng rồi bấm xác nhận bên dưới:
+                        <?php if (!empty($order['bao_chuyen_khoan'])): ?>
+                            Khách báo đã chuyển khoản. Kiểm tra sao kê ngân hàng rồi bấm xác nhận bên dưới:
+                        <?php else: ?>
+                            Khách chưa báo đã chuyển khoản. Kiểm tra sao kê ngân hàng rồi bấm xác nhận bên dưới:
+                        <?php endif; ?>
                     </p>
                     <form method="post" action="<?= BASE_URL ?>?action=admin/orders/confirm-payment"
                           onsubmit="return confirm('Xác nhận đã nhận tiền chuyển khoản cho đơn #<?= (int) $order['id'] ?>?');">

@@ -198,6 +198,10 @@ class AccountController
         $title = 'Chi tiết đơn hàng - AnLaMe';
         $view  = 'order-detail';
 
+        // View doc du lieu theo dang ['donhang' => ..., 'chi_tiet' => ...]
+        $donHang = ['donhang' => $don, 'chi_tiet' => $chiTiet];
+        $maDon   = (string) ($don['ma_don'] ?? '');
+
         require PATH_VIEW_MAIN;
     }
 

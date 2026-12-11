@@ -404,6 +404,52 @@ if (!function_exists('order_status_label')) {
     }
 }
 
+if (!function_exists('order_awaiting_payment_confirm')) {
+    /**
+     * Don chuyen khoan dang cho admin xac nhan nhan tien.
+     * Chi dung khi don van o buoc dau (cho_xac_nhan) - neu admin da day
+     * trang thai don sang lam thi khach phai thay trang thai that.
+     *
+     * @param string $trangThai   trang_thai cua DONHANG
+     * @param string $phuongThuc  phuong_thuc cua THANHTOAN
+     * @param bool   $daThanhToan trang_thai_thanh_toan === 'da_tt'
+     */
+    function order_awaiting_payment_confirm($trangThai, $phuongThuc = '', $daThanhToan = false)
+    {
+        return $phuongThuc === 'chuyen_khoan'
+            && !$daThanhToan
+            && $trangThai === 'cho_xac_nhan';
+    }
+}
+
+if (!function_exists('order_status_display')) {
+    /**
+     * Trang thai don hang cho giao dien khach hang (label / icon / tone).
+     * Label + icon dong voi order_status_label()/order_status_badge() cua admin.
+     *
+     * @param string $trangThai   trang_thai cua DONHANG
+     * @param string $phuongThuc  phuong_thuc cua THANHTOAN
+     * @param bool   $daThanhToan trang_thai_thanh_toan === 'da_tt'
+     * @return array [label, icon, tone]
+     */
+    function order_status_display($trangThai, $phuongThuc = '', $daThanhToan = false)
+    {
+        if (order_awaiting_payment_confirm($trangThai, $phuongThuc, $daThanhToan)) {
+            return ['Chờ xác nhận thanh toán', 'bi-hourglass-split', 'warning'];
+        }
+
+        return match ($trangThai) {
+            'cho_xac_nhan'    => ['Chờ xác nhận', 'bi-clock-history', 'warning'],
+            'dang_chuan_bi'   => ['Quán đang chuẩn bị món', 'bi-fire', 'info'],
+            'cho_shipper_lay' => ['Đang đợi shipper đến lấy', 'bi-box-seam', 'secondary'],
+            'dang_giao'       => ['Đang giao', 'bi-truck', 'primary'],
+            'hoan_thanh'      => ['Hoàn thành', 'bi-check-circle', 'success'],
+            'huy'             => ['Đã hủy', 'bi-x-circle', 'danger'],
+            default           => ['Không xác định', 'bi-question-circle', 'info'],
+        };
+    }
+}
+
 if (!function_exists('order_status_badge')) {
     function order_status_badge($status)
     {
