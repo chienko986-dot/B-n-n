@@ -61,7 +61,12 @@ if ($basePath === '/' || $basePath === '\\') {
     $basePath = '';
 }
 
-define('BASE_URL', $httpProtocol . '://' . $httpHost . $basePath . '/');
+// Base URL phai la URI hop le (percent-encode duong dan) neu thu muc chua
+// ky tu khong phai ASCII (vi du: "Ban Do An") — neu khong, header Location
+// se vi pham RFC 3986 va mot so client se loi 404 khi redirect.
+$basePathEncoded = implode('/', array_map('rawurlencode', explode('/', $basePath)));
+
+define('BASE_URL', $httpProtocol . '://' . $httpHost . $basePathEncoded . '/');
 
 define('PATH_ROOT', __DIR__ . '/../');
 

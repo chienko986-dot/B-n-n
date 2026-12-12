@@ -108,28 +108,28 @@ $choXacNhanThanhToan = $don
                             <i class="bi bi-person-fill"></i>
                             <div>
                                 <small>Họ và tên</small>
-                                <strong><?= htmlspecialchars($don['ho_ten'], ENT_QUOTES, 'UTF-8') ?></strong>
+                                <strong><?= htmlspecialchars($don['ho_ten'] ?? '', ENT_QUOTES, 'UTF-8') ?></strong>
                             </div>
                         </li>
                         <li>
                             <i class="bi bi-telephone-fill"></i>
                             <div>
                                 <small>Số điện thoại</small>
-                                <strong><?= htmlspecialchars($don['so_dien_thoai'], ENT_QUOTES, 'UTF-8') ?></strong>
+                                <strong><?= htmlspecialchars($don['so_dien_thoai'] ?? '', ENT_QUOTES, 'UTF-8') ?></strong>
                             </div>
                         </li>
                         <li>
                             <i class="bi bi-envelope-fill"></i>
                             <div>
                                 <small>Email</small>
-                                <strong><?= htmlspecialchars($don['email'], ENT_QUOTES, 'UTF-8') ?></strong>
+                                <strong><?= htmlspecialchars($don['email'] ?? '', ENT_QUOTES, 'UTF-8') ?></strong>
                             </div>
                         </li>
                         <li>
                             <i class="bi bi-geo-alt-fill"></i>
                             <div>
                                 <small>Địa chỉ giao hàng</small>
-                                <strong><?= htmlspecialchars($don['dia_chi_giao'], ENT_QUOTES, 'UTF-8') ?></strong>
+                                <strong><?= htmlspecialchars($don['dia_chi_giao'] ?? '', ENT_QUOTES, 'UTF-8') ?></strong>
                             </div>
                         </li>
                         <li>

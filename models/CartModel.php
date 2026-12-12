@@ -1,7 +1,7 @@
 <?php
 
 /**
- * Model GIO HANG
+ * Model GIO HANGte
  * - Gio hang luu trong PHP Session (khong luu vao CSDL)
  * - Chi luu: id mon an + so luong + lua chon (size / topping / ghi chu).
  *   Gia, ten, anh... luon lay tu CSDL khi hien thi (khong tin tien tu trinh duyet).
