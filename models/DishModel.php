@@ -119,9 +119,35 @@ class DishModel extends BaseModel
             return 'hidden';
         }
 
+        $this->pdo->prepare('DELETE FROM CHITIET_GIOHANG WHERE monan_id = ?')->execute([$id]);
+
         $stmt = $this->pdo->prepare('DELETE FROM MONAN WHERE id = ?');
         $stmt->execute([$id]);
         return 'deleted';
+    }
+
+    public function getActiveForHome()
+    {
+        $sql = 'SELECT m.*,
+                       d.ten_danh_muc,
+                       COALESCE(cd_agg.da_ban, 0) AS da_ban,
+                       COALESCE(dg_agg.diem_tb, 0) AS diem_tb
+                FROM MONAN m
+                INNER JOIN DANHMUC d ON m.danhmuc_id = d.id
+                LEFT JOIN (
+                    SELECT monan_id, SUM(so_luong) AS da_ban
+                    FROM CHITIET_DONHANG
+                    GROUP BY monan_id
+                ) cd_agg ON cd_agg.monan_id = m.id
+                LEFT JOIN (
+                    SELECT monan_id, ROUND(AVG(so_sao), 1) AS diem_tb
+                    FROM DANHGIA
+                    GROUP BY monan_id
+                ) dg_agg ON dg_agg.monan_id = m.id
+                WHERE m.trang_thai = 1 AND d.trang_thai = 1
+                ORDER BY m.id ASC';
+
+        return $this->pdo->query($sql)->fetchAll();
     }
 
     public function count()

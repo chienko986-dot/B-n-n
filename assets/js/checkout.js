@@ -22,6 +22,12 @@
        =================================================================== */
     var duLieu  = null;
     var dangTai = null;
+    var phuongNoiThanh = [
+        '00004','00008','00025','00070','00082','00097','00091','00103','00118','00127','00136','00145',
+        '00160','00166','00175','00190','00199','00226','00229','00235','00256','00283','00292','00301',
+        '00316','00322','00328','00331','00337','00340','00352','00364','00367','00592','00598','00602',
+        '00611','00613','00619','00622','00634','00637','09552','09556','09562','09568','09886'
+    ];
 
     function taiDuLieu() {
         if (duLieu) {
@@ -40,7 +46,14 @@
                 return response.json();
             })
             .then(function (data) {
-                duLieu = Array.isArray(data) ? data : [];
+                duLieu = (Array.isArray(data) ? data : []).filter(function (tinh) {
+                    return String(tinh.id) === '01';
+                }).map(function (tinh) {
+                    tinh.wards = (tinh.wards || []).filter(function (xa) {
+                        return phuongNoiThanh.indexOf(String(xa.id)) !== -1;
+                    });
+                    return tinh;
+                });
                 return duLieu;
             })
             .catch(function (error) {
@@ -177,6 +190,10 @@
 
         if (selectXa) {
             selectXa.addEventListener('change', capNhatPreview);
+        }
+
+        if (selectTinh && selectTinh.value && selectXa && selectXa.options.length <= 1) {
+            selectTinh.dispatchEvent(new Event('change'));
         }
 
         if (inputSoNha) {
@@ -422,9 +439,9 @@
             var xaM    = document.getElementById('m_xa_id');
             var soNhaM = document.getElementById('m_so_nha');
 
-            if (tinhM)  { tinhM.value = ''; }
             if (xaM)    { datSelect(xaM, [], '', '-- Chọn phường / xã --'); }
             if (soNhaM) { soNhaM.value = ''; }
+            if (tinhM)  { tinhM.dispatchEvent(new Event('change')); }
             cascadingModal.capNhatPreview();
 
             moModal();
@@ -458,11 +475,12 @@
             var chkMacDinh = addrForm.querySelector('input[name="mac_dinh"]');
             if (chkMacDinh) { chkMacDinh.checked = String(diaChi.mac_dinh) === '1'; }
 
-            function moCheDoGoTay() {
-                var radioText = addrForm.querySelector('input[name="dia_chi_che_do"][value="text"]');
-                if (radioText) { radioText.checked = true; }
-                chuyenCheDoModal('text');
-                document.getElementById('m_dia_chi_text').value = diaChi.dia_chi_chi_tiet || '';
+            function moCheDoChonLai() {
+                chuyenCheDoModal('chon');
+                var tinh = document.getElementById('m_tinh_id');
+                var soNha = document.getElementById('m_so_nha');
+                if (tinh) { tinh.value = '01'; tinh.dispatchEvent(new Event('change')); }
+                if (soNha) { soNha.value = diaChi.so_nha || ''; }
                 moModal();
             }
 
@@ -476,12 +494,12 @@
                         chuyenCheDoModal('chon');
                         cascadingModal.nap(diaChi, moModal);
                     } else {
-                        moCheDoGoTay();
+                        moCheDoChonLai();
                     }
-                }).catch(moCheDoGoTay);
+                }).catch(moCheDoChonLai);
             } else {
-                // Dia chi cu (chi co chuoi day du) -> che do go tay
-                moCheDoGoTay();
+                // Dia chi cu khong co ma khu vuc -> nhap lai theo danh sach noi thanh
+                moCheDoChonLai();
             }
         });
     });

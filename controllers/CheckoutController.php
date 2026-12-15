@@ -96,6 +96,9 @@ class CheckoutController
                 $old['so_dien_thoai'] = $diachiDaLuu['so_dien_thoai'];
                 $old['dia_chi_full'] = $diachiDaLuu['dia_chi_chi_tiet'];
                 $old['diachi_id']    = (int) $diachiDaLuu['id'];
+                if (!dia_chinh_la_noi_thanh_ha_noi($diachiDaLuu['tinh_id'] ?? '', $diachiDaLuu['xa_id'] ?? '')) {
+                    $errors['top'] = 'Địa chỉ đã lưu ngoài khu vực nội thành Hà Nội. Vui lòng cập nhật địa chỉ trước khi đặt hàng.';
+                }
             } else {
                 $old['diachi_id']    = 0;
                 $old['dia_chi_full'] = '';
@@ -531,14 +534,7 @@ class CheckoutController
                 $errors['top'] = 'Địa chỉ đã lưu không hợp lệ, vui lòng sửa lại địa chỉ.';
             }
         } elseif ($data['che_do_dia_chi'] === 'cu') {
-            // Che do CU: khach go tay toan bo dia chi
-            if ($data['dia_chi'] === '') {
-                $errors['dia_chi'] = 'Vui lòng nhập địa chỉ giao hàng.';
-            } elseif (mb_strlen($data['dia_chi']) < 10) {
-                $errors['dia_chi'] = 'Địa chỉ giao hàng cần ít nhất 10 ký tự.';
-            } elseif (mb_strlen($data['dia_chi']) > 500) {
-                $errors['dia_chi'] = 'Địa chỉ giao hàng không được quá 500 ký tự.';
-            }
+            $errors['top'] = 'Vui lòng chọn một phường nội thành Hà Nội từ danh sách địa chỉ.';
         } else {
             // Che do MOI: chon Tinh / Xa + nhap so nha, duong
             if ($data['tinh_id'] === '') {
@@ -559,8 +555,8 @@ class CheckoutController
             if (empty($errors)) {
                 $ten = dia_chinh_ten($data['tinh_id'], $data['xa_id']);
 
-                if ($ten['tinh'] === '' || $ten['xa'] === '') {
-                    $errors['xa_id'] = 'Phường / Xã vừa chọn không hợp lệ, vui lòng chọn lại.';
+                if ($ten['tinh'] === '' || $ten['xa'] === '' || !dia_chinh_la_noi_thanh_ha_noi($data['tinh_id'], $data['xa_id'])) {
+                    $errors['xa_id'] = 'Vui lòng chọn phường thuộc khu vực nội thành Hà Nội.';
                 }
             }
 

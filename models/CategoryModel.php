@@ -12,9 +12,10 @@ class CategoryModel extends BaseModel
         return $this->pdo->query($sql)->fetchAll();
     }
 
-    public function getActive()
+    public function getActive($orderByName = true)
     {
-        $sql = 'SELECT * FROM DANHMUC WHERE trang_thai = 1 ORDER BY ten_danh_muc ASC';
+        $order = $orderByName ? 'ten_danh_muc ASC' : 'id ASC';
+        $sql = "SELECT * FROM DANHMUC WHERE trang_thai = 1 ORDER BY {$order}";
         return $this->pdo->query($sql)->fetchAll();
     }
 
