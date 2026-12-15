@@ -192,31 +192,8 @@ class AddressController
             return ['loi' => 'Ghi chú không được quá 500 ký tự.', 'du_lieu' => []];
         }
 
-        if ($cheDo === 'text') {
-            // Go tay toan bo dia chi
-            $text = trim((string) ($_POST['dia_chi_text'] ?? ''));
-
-            if (mb_strlen($text) < 10) {
-                return ['loi' => 'Địa chỉ giao hàng cần ít nhất 10 ký tự.', 'du_lieu' => []];
-            }
-            if (mb_strlen($text) > 500) {
-                return ['loi' => 'Địa chỉ giao hàng không được quá 500 ký tự.', 'du_lieu' => []];
-            }
-
-            return [
-                'loi' => '',
-                'du_lieu' => [
-                    'ten_nguoi_nhan'  => $ten,
-                    'so_dien_thoai'   => $sdt,
-                    'dia_chi_chi_tiet'=> $text,
-                    'ghi_chu'         => $ghiChu !== '' ? $ghiChu : null,
-                    'tinh_id'         => '',
-                    'huyen_id'        => '',
-                    'xa_id'           => '',
-                    'so_nha'          => '',
-                    'mac_dinh'        => $macDinh,
-                ],
-            ];
+        if ($cheDo !== 'chon') {
+            return ['loi' => 'Vui lòng chọn phường nội thành Hà Nội từ danh sách.', 'du_lieu' => []];
         }
 
         // Che do 'chon': Tinh / Xa + so nha
@@ -229,8 +206,8 @@ class AddressController
         }
 
         $tenDiaChinh = dia_chinh_ten($tinhId, $xaId);
-        if ($tenDiaChinh['tinh'] === '' || $tenDiaChinh['xa'] === '') {
-            return ['loi' => 'Địa chỉ vừa chọn không hợp lệ, vui lòng chọn lại.', 'du_lieu' => []];
+        if ($tenDiaChinh['tinh'] === '' || $tenDiaChinh['xa'] === '' || !dia_chinh_la_noi_thanh_ha_noi($tinhId, $xaId)) {
+            return ['loi' => 'Vui lòng chọn phường thuộc khu vực nội thành Hà Nội.', 'du_lieu' => []];
         }
 
         if ($soNha === '') {

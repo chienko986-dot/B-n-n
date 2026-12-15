@@ -300,6 +300,54 @@ if (!function_exists('dia_chinh_ten')) {
     }
 }
 
+if (!function_exists('dia_chinh_ds_noi_thanh_ha_noi')) {
+    /** Danh sách phường thuộc 12 quận nội thành Hà Nội trước đợt sắp xếp 2025. */
+    function dia_chinh_ds_noi_thanh_ha_noi()
+    {
+        $ids = [
+            '00004', '00008', '00025', '00070', '00082', '00097',
+            '00091', '00103', '00118', '00127', '00136', '00145',
+            '00160', '00166', '00175', '00190', '00199', '00226',
+            '00229', '00235', '00256', '00283', '00292', '00301',
+            '00316', '00322', '00328', '00331', '00337', '00340',
+            '00352', '00364', '00367', '00592', '00598', '00602',
+            '00611', '00613', '00619', '00622', '00634', '00637',
+            '09552', '09556', '09562', '09568', '09886',
+        ];
+        $ketQua = [];
+
+        foreach (dia_chinh_du_lieu() as $tinh) {
+            if ((string) ($tinh['id'] ?? '') !== '01') {
+                continue;
+            }
+            $phuong = array_values(array_filter($tinh['wards'] ?? [], function ($xa) use ($ids) {
+                return in_array((string) ($xa['id'] ?? ''), $ids, true);
+            }));
+            $ketQua[] = ['id' => '01', 'name' => $tinh['name'] ?? 'Thành phố Hà Nội', 'wards' => $phuong];
+            break;
+        }
+
+        return $ketQua;
+    }
+}
+
+if (!function_exists('dia_chinh_la_noi_thanh_ha_noi')) {
+    function dia_chinh_la_noi_thanh_ha_noi($tinhId, $xaId)
+    {
+        if ((string) $tinhId !== '01' || (string) $xaId === '') {
+            return false;
+        }
+        foreach (dia_chinh_ds_noi_thanh_ha_noi() as $tinh) {
+            foreach ($tinh['wards'] as $xa) {
+                if ((string) $xa['id'] === (string) $xaId) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+}
+
 if (!function_exists('dia_chinh_ghep')) {
     /**
      * Noi thanh 1 chuoi dia chi day du de luu vao donhang.dia_chi_giao.

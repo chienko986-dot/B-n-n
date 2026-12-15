@@ -31,7 +31,7 @@ if (!empty($old['che_do_dia_chi'])) {
 }
 
 // Du lieu dia chinh dung chung cho ca view va JS (nap 1 lan)
-$dsDiaChinh = dia_chinh_du_lieu();
+$dsDiaChinh = dia_chinh_ds_noi_thanh_ha_noi();
 ?>
 
 <section class="section shop-page">
@@ -192,7 +192,7 @@ $dsDiaChinh = dia_chinh_du_lieu();
 
                         <!-- ================= NHAP DIA CHI KHAC (MOI / CU) ================= -->
                         <div class="form-group form-group-full" id="manualAddr">
-                            <div class="addr-or"><span>hoặc nhập địa chỉ khác</span></div>
+                            <div class="addr-or"><span>Chỉ giao hàng trong nội thành Hà Nội</span></div>
 
                             <label>Địa chỉ giao hàng <span class="required">*</span></label>
 
@@ -203,16 +203,7 @@ $dsDiaChinh = dia_chinh_du_lieu();
                                     <span class="addr-mode-body">
                                         <i class="bi bi-geo-alt-fill"></i>
                                         <b>Địa chỉ mới</b>
-                                        <small>Chọn Tỉnh / Phường / Xã</small>
-                                    </span>
-                                </label>
-                                <label class="addr-mode-option">
-                                    <input type="radio" name="che_do_dia_chi" value="cu"
-                                           <?= $cheDoDiaChi === 'cu' ? 'checked' : '' ?>>
-                                    <span class="addr-mode-body">
-                                        <i class="bi bi-pencil-square"></i>
-                                        <b>Địa chỉ cũ</b>
-                                        <small>Gõ tay toàn bộ địa chỉ</small>
+                                        <small>Chọn phường nội thành Hà Nội</small>
                                     </span>
                                 </label>
                             </div>
@@ -222,18 +213,12 @@ $dsDiaChinh = dia_chinh_du_lieu();
                                  <?= $cheDoDiaChi === 'moi' ? '' : 'hidden' ?>>
                                 <div class="addr-grid">
                                     <div class="form-group">
-                                        <label for="tinh_id">Tỉnh / Thành phố <span class="required">*</span></label>
+                                        <label for="tinh_id">Khu vực <span class="required">*</span></label>
                                         <select id="tinh_id"
                                                 name="tinh_id"
                                                 class="form-control addr-select <?= !empty($errors['tinh_id']) ? 'is-invalid' : '' ?>"
                                                 data-cap="tinh">
-                                            <option value="">-- Chọn tỉnh / thành --</option>
-                                            <?php foreach ($dsDiaChinh as $tinh): ?>
-                                                <option value="<?= htmlspecialchars((string) $tinh['id'], ENT_QUOTES, 'UTF-8') ?>"
-                                                    <?= (string) ($old['tinh_id'] ?? '') === (string) $tinh['id'] ? 'selected' : '' ?>>
-                                                    <?= htmlspecialchars((string) $tinh['name'], ENT_QUOTES, 'UTF-8') ?>
-                                                </option>
-                                            <?php endforeach; ?>
+                                            <option value="01" selected>Thành phố Hà Nội</option>
                                         </select>
                                         <?= field_error($errors, 'tinh_id') ?>
                                     </div>
@@ -287,19 +272,6 @@ $dsDiaChinh = dia_chinh_du_lieu();
                                         </p>
                                     </div>
                                 </div>
-                            </div>
-
-                            <!-- ================= CHE DO CU: GO TAY ================= -->
-                            <div class="addr-panel" id="addrPanelCu"
-                                 <?= $cheDoDiaChi === 'cu' ? '' : 'hidden' ?>>
-                                <label for="dia_chi">Địa chỉ giao hàng <span class="required">*</span></label>
-                                <textarea id="dia_chi"
-                                          name="dia_chi"
-                                          rows="3"
-                                          class="form-control <?= !empty($errors['dia_chi']) ? 'is-invalid' : '' ?>"
-                                           placeholder="Số nhà, đường, phường/xã, tỉnh/thành phố"
-                                          maxlength="500"><?= old_value($old, 'dia_chi') ?></textarea>
-                                <?= field_error($errors, 'dia_chi') ?>
                             </div>
 
                             <!-- Luu dia chi vao so khi khach nhap dia chi moi -->
@@ -456,36 +428,16 @@ $dsDiaChinh = dia_chinh_du_lieu();
                         </div>
 
                         <div class="form-group form-group-full">
-                            <div class="addr-mode" role="radiogroup" aria-label="Cách nhập địa chỉ">
-                                <label class="addr-mode-option">
-                                    <input type="radio" name="dia_chi_che_do" value="chon" checked>
-                                    <span class="addr-mode-body">
-                                        <i class="bi bi-map"></i>
-                                        <b>Chọn Tỉnh / Phường / Xã</b>
-                                    </span>
-                                </label>
-                                <label class="addr-mode-option">
-                                    <input type="radio" name="dia_chi_che_do" value="text">
-                                    <span class="addr-mode-body">
-                                        <i class="bi bi-pencil-square"></i>
-                                        <b>Gõ tay địa chỉ</b>
-                                    </span>
-                                </label>
-                            </div>
+                            <p class="text-muted mb-0">Địa chỉ nhận hàng phải thuộc nội thành Hà Nội.</p>
                         </div>
 
                         <!-- Che do chon Tinh / Xa -->
                         <div class="form-group form-group-full" id="addrPanelChon">
                             <div class="addr-grid">
                                 <div class="form-group">
-                                    <label for="m_tinh_id">Tỉnh / Thành phố <span class="required">*</span></label>
+                                    <label for="m_tinh_id">Khu vực <span class="required">*</span></label>
                                     <select id="m_tinh_id" name="tinh_id" class="form-control addr-select" data-cap="tinh">
-                                        <option value="">-- Chọn tỉnh / thành --</option>
-                                        <?php foreach ($dsDiaChinh as $tinh): ?>
-                                            <option value="<?= htmlspecialchars((string) $tinh['id'], ENT_QUOTES, 'UTF-8') ?>">
-                                                <?= htmlspecialchars((string) $tinh['name'], ENT_QUOTES, 'UTF-8') ?>
-                                            </option>
-                                        <?php endforeach; ?>
+                                        <option value="01" selected>Thành phố Hà Nội</option>
                                     </select>
                                 </div>
 
@@ -511,14 +463,6 @@ $dsDiaChinh = dia_chinh_du_lieu();
                                     </p>
                                 </div>
                             </div>
-                        </div>
-
-                        <!-- Che do go tay -->
-                        <div class="form-group form-group-full" id="addrPanelText" hidden>
-                            <label for="m_dia_chi_text">Địa chỉ giao hàng <span class="required">*</span></label>
-                            <textarea id="m_dia_chi_text" name="dia_chi_text" rows="3"
-                                      class="form-control" maxlength="500"
-                                      placeholder="Số nhà, đường, phường/xã, tỉnh/thành phố"></textarea>
                         </div>
 
                         <div class="form-group form-group-full">
