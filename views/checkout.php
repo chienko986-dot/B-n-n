@@ -305,11 +305,6 @@ $dsDiaChinh = dia_chinh_ds_noi_thanh_ha_noi();
                                 <?= ($old['thanh_toan'] ?? 'tien_mat') === 'tien_mat' ? 'checked' : '' ?>>
                             <span><i class="bi bi-truck"></i> Thanh toán khi nhận hàng (COD)</span>
                         </label>
-                        <label class="payment-option">
-                            <input type="radio" name="thanh_toan" value="chuyen_khoan"
-                                <?= ($old['thanh_toan'] ?? '') === 'chuyen_khoan' ? 'checked' : '' ?>>
-                            <span><i class="bi bi-bank"></i> Chuyển khoản ngân hàng</span>
-                        </label>
                         <?php if (!empty($vnpayEnabled)): ?>
                             <label class="payment-option">
                                 <input type="radio" name="thanh_toan" value="vnpay"
