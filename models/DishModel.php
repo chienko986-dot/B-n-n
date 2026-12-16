@@ -194,6 +194,29 @@ class DishModel extends BaseModel
         return $map[(int) $id] ?? [];
     }
 
+    public function getToppingsForAdmin($id)
+    {
+        $stmt = $this->pdo->prepare('SELECT * FROM monan_topping WHERE monan_id = ? ORDER BY thu_tu ASC, id ASC');
+        $stmt->execute([(int) $id]);
+        return $stmt->fetchAll();
+    }
+
+    public function saveToppings($id, array $toppings)
+    {
+        $this->pdo->beginTransaction();
+        try {
+            $this->pdo->prepare('DELETE FROM monan_topping WHERE monan_id = ?')->execute([(int) $id]);
+            $stmt = $this->pdo->prepare('INSERT INTO monan_topping (monan_id, ten_topping, gia, thu_tu, trang_thai) VALUES (?, ?, ?, ?, 1)');
+            foreach ($toppings as $index => $topping) {
+                $stmt->execute([(int) $id, $topping['ten_topping'], $topping['gia'], $index]);
+            }
+            $this->pdo->commit();
+        } catch (Throwable $e) {
+            if ($this->pdo->inTransaction()) $this->pdo->rollBack();
+            throw $e;
+        }
+    }
+
     // Anh phu cua 1 mon (mon hien tai chua co anh phu -> mang rong)
     public function getImages($id)
     {

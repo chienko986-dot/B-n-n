@@ -97,6 +97,7 @@ class AdminController
 
         $categories = $this->categoryModel->getActive();
         $error = '';
+        $toppings = [];
         $dish = [
             'ten_mon'      => '',
             'danhmuc_id'   => '',
@@ -126,6 +127,7 @@ class AdminController
                 $khauPhan = trim($_POST['khau_phan'] ?? '');
                 $thoiGian = trim($_POST['thoi_gian_chuan_bi'] ?? '');
                 $imagePath = trim($_POST['hinh_anh_url'] ?? '');
+                $toppings = $this->readAdminToppings();
 
                 if ($tenMon === '') {
                     $error = 'Vui lòng nhập tên món ăn.';
@@ -135,6 +137,8 @@ class AdminController
                     $error = 'Giá bán không được âm.';
                 } elseif ($giaGoc !== null && $giaGoc < 0) {
                     $error = 'Giá gốc không được âm.';
+                } elseif ($this->hasInvalidAdminToppings($toppings)) {
+                    $error = 'Vui lòng nhập tên topping và giá hợp lệ (không âm).';
                 } else {
                     // Xử lý upload ảnh nếu có
                     if (!empty($_FILES['hinh_anh']['name'])) {
@@ -146,7 +150,7 @@ class AdminController
                     }
 
                     if ($error === '') {
-                        $this->dishModel->create([
+                        $dishId = $this->dishModel->create([
                             'danhmuc_id'   => $danhmucId,
                             'ten_mon'      => $tenMon,
                             'gia'          => $gia,
@@ -159,6 +163,7 @@ class AdminController
                             'so_luong_ton' => $soLuongTon,
                             'trang_thai'   => $trangThai,
                         ]);
+                        $this->dishModel->saveToppings($dishId, $toppings);
 
                         set_flash('success', "Đã thêm món ăn '$tenMon' thành công!");
                         header('Location: ' . BASE_URL . '?action=admin/dishes');
@@ -189,6 +194,7 @@ class AdminController
             'dish'        => $dish,
             'isEdit'      => false,
             'error'       => $error,
+            'toppings'    => $toppings,
         ]);
     }
 
@@ -207,6 +213,7 @@ class AdminController
 
         $categories = $this->categoryModel->getActive();
         $error = '';
+        $toppings = $this->dishModel->getToppingsForAdmin($id);
 
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if (!is_valid_csrf_token($_POST['_csrf_token'] ?? null)) {
@@ -223,6 +230,7 @@ class AdminController
                 $khauPhan = trim($_POST['khau_phan'] ?? '');
                 $thoiGian = trim($_POST['thoi_gian_chuan_bi'] ?? '');
                 $imagePath = $dish['hinh_anh'];
+                $toppings = $this->readAdminToppings();
 
                 if (!empty($_POST['hinh_anh_url'])) {
                     $imagePath = trim($_POST['hinh_anh_url']);
@@ -236,6 +244,8 @@ class AdminController
                     $error = 'Giá bán không được âm.';
                 } elseif ($giaGoc !== null && $giaGoc < 0) {
                     $error = 'Giá gốc không được âm.';
+                } elseif ($this->hasInvalidAdminToppings($toppings)) {
+                    $error = 'Vui lòng nhập tên topping và giá hợp lệ (không âm).';
                 } else {
                     if (!empty($_FILES['hinh_anh']['name'])) {
                         try {
@@ -259,6 +269,7 @@ class AdminController
                             'so_luong_ton' => $soLuongTon,
                             'trang_thai'   => $trangThai,
                         ]);
+                        $this->dishModel->saveToppings($id, $toppings);
 
                         set_flash('success', "Đã cập nhật món ăn '$tenMon' thành công!");
                         header('Location: ' . BASE_URL . '?action=admin/dishes');
@@ -289,7 +300,31 @@ class AdminController
             'dish'        => $dish,
             'isEdit'      => true,
             'error'       => $error,
+            'toppings'    => $toppings,
         ]);
+    }
+
+    private function readAdminToppings()
+    {
+        $names = (array) ($_POST['topping_name'] ?? []);
+        $prices = (array) ($_POST['topping_price'] ?? []);
+        $toppings = [];
+        foreach ($names as $index => $name) {
+            $name = trim((string) $name);
+            $price = trim((string) ($prices[$index] ?? ''));
+            if ($name === '' && $price === '') continue;
+            if ($price === '') $price = '0';
+            $toppings[] = ['ten_topping' => $name, 'gia' => is_numeric($price) ? (float) $price : -1];
+        }
+        return $toppings;
+    }
+
+    private function hasInvalidAdminToppings(array $toppings)
+    {
+        foreach ($toppings as $topping) {
+            if ($topping['ten_topping'] === '' || mb_strlen($topping['ten_topping']) > 100 || $topping['gia'] < 0) return true;
+        }
+        return false;
     }
 
     public function dishDelete()

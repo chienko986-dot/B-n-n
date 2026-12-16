@@ -116,6 +116,25 @@
                                   placeholder="VD: Cơm tấm, sườn nướng heo than hoa, chả trứng, mỡ hành, nước mắm pha..."><?= htmlspecialchars($dish['thanh_phan'] ?? '') ?></textarea>
                         <div class="form-text">Hiển thị ở mục "Thành phần" trên trang chi tiết món ăn.</div>
                     </div>
+
+                    <div class="mt-4">
+                        <div class="d-flex align-items-center justify-content-between mb-2">
+                            <div>
+                                <label class="form-label fw-semibold mb-0">Topping thêm</label>
+                                <div class="form-text">Nhập tên và giá cho từng topping khách có thể chọn.</div>
+                            </div>
+                            <button type="button" class="btn btn-sm btn-outline-primary" id="addToppingRow"><i class="bi bi-plus-lg"></i> Thêm topping</button>
+                        </div>
+                        <div id="toppingRows">
+                            <?php foreach (($toppings ?: [['ten_topping' => '', 'gia' => '']]) as $topping): ?>
+                                <div class="row g-2 align-items-center mb-2 topping-row">
+                                    <div class="col-md-7"><input type="text" class="form-control" name="topping_name[]" maxlength="100" placeholder="Ví dụ: Trứng, phô mai" value="<?= htmlspecialchars($topping['ten_topping'] ?? '', ENT_QUOTES, 'UTF-8') ?>"></div>
+                                    <div class="col-md-4"><div class="input-group"><input type="number" class="form-control" name="topping_price[]" min="0" step="1000" placeholder="Giá" value="<?= htmlspecialchars((string) ($topping['gia'] ?? ''), ENT_QUOTES, 'UTF-8') ?>"><span class="input-group-text">đ</span></div></div>
+                                    <div class="col-md-1 text-end"><button type="button" class="btn btn-outline-danger btn-sm remove-topping" aria-label="Xóa topping"><i class="bi bi-trash"></i></button></div>
+                                </div>
+                            <?php endforeach; ?>
+                        </div>
+                    </div>
                 </div>
             </div>
         </div>
@@ -209,3 +228,15 @@
         </div>
     </div>
 </form>
+<script>
+document.getElementById('addToppingRow')?.addEventListener('click', function () {
+    const row = document.createElement('div');
+    row.className = 'row g-2 align-items-center mb-2 topping-row';
+    row.innerHTML = '<div class="col-md-7"><input type="text" class="form-control" name="topping_name[]" maxlength="100" placeholder="Ví dụ: Trứng, phô mai"></div><div class="col-md-4"><div class="input-group"><input type="number" class="form-control" name="topping_price[]" min="0" step="1000" placeholder="Giá"><span class="input-group-text">đ</span></div></div><div class="col-md-1 text-end"><button type="button" class="btn btn-outline-danger btn-sm remove-topping" aria-label="Xóa topping"><i class="bi bi-trash"></i></button></div>';
+    document.getElementById('toppingRows').appendChild(row);
+});
+document.getElementById('toppingRows')?.addEventListener('click', function (event) {
+    const button = event.target.closest('.remove-topping');
+    if (button) button.closest('.topping-row').remove();
+});
+</script>
