@@ -45,6 +45,12 @@ match ($action) {
     'address-delete'        => $isPost ? (new AddressController)->delete()       : redirect_to(BASE_URL . '?action=checkout'),
     'address-set-default'   => $isPost ? (new AddressController)->setDefault()   : redirect_to(BASE_URL . '?action=account'),
 
+    // ---------- THANH TOAN VNPay ----------
+    'vnpay-return'          => (new PaymentController)->vnpayReturn(),
+    'vnpay-ipn'             => (new PaymentController)->vnpayIpn(),
+    'vnpay-pay'             => (new PaymentController)->payAgain(),
+    'vnpay-simulate'        => (new PaymentController)->vnpaySimulate(),
+
     // ---------- QUẢN TRỊ VIÊN (ADMIN) ----------
     'admin'                 => (new AdminController)->dashboard(),
     'admin/dashboard'       => (new AdminController)->dashboard(),

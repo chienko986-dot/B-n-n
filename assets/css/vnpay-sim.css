@@ -1,0 +1,740 @@
+/* ============================================================
+   VNPay gateway - trang mo phong thanh toan (VNP_SIMULATE)
+   Style doc lap, khong lien quan site AnLaMe.
+   ============================================================ */
+
+:root {
+    --vnp-blue: #0066b3;
+    --vnp-blue-dark: #004a86;
+    --vnp-blue-soft: #e8f2fb;
+    --vnp-orange: #f7941e;
+    --vnp-bg: #f4f6f9;
+    --vnp-card: #ffffff;
+    --vnp-text: #1f2a37;
+    --vnp-muted: #6b7280;
+    --vnp-border: #e5e7eb;
+    --vnp-danger: #dc2626;
+    --vnp-success: #16a34a;
+    --vnp-radius: 10px;
+    --vnp-shadow: 0 1px 3px rgba(16, 24, 40, .08), 0 1px 2px rgba(16, 24, 40, .04);
+}
+
+* {
+    box-sizing: border-box;
+}
+
+html,
+body {
+    margin: 0;
+    padding: 0;
+}
+
+body.vnp-body {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    background: var(--vnp-bg);
+    color: var(--vnp-text);
+    font-family: 'Be Vietnam Pro', 'Segoe UI', Arial, sans-serif;
+    font-size: 15px;
+    line-height: 1.5;
+}
+
+a {
+    color: var(--vnp-blue);
+}
+
+/* ---------- Top bar ---------- */
+.vnp-topbar {
+    background: var(--vnp-card);
+    border-bottom: 1px solid var(--vnp-border);
+    padding: 14px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.vnp-logo {
+    font-size: 24px;
+    font-weight: 800;
+    letter-spacing: -.5px;
+    user-select: none;
+}
+
+.vnp-logo .vn {
+    color: var(--vnp-blue);
+}
+
+.vnp-logo .pay {
+    color: var(--vnp-orange);
+}
+
+.vnp-secure {
+    font-size: 13px;
+    color: var(--vnp-muted);
+    white-space: nowrap;
+}
+
+.vnp-secure i {
+    color: var(--vnp-success);
+    margin-right: 4px;
+}
+
+/* ---------- Notices ---------- */
+.vnp-notice {
+    margin: 14px auto 0;
+    width: min(560px, calc(100% - 32px));
+    background: #fffbeb;
+    border: 1px dashed #f0c36d;
+    color: #92600a;
+    font-size: 13px;
+    border-radius: var(--vnp-radius);
+    padding: 8px 14px;
+}
+
+.vnp-notice i {
+    margin-right: 6px;
+}
+
+.vnp-alert {
+    margin: 12px auto 0;
+    width: min(560px, calc(100% - 32px));
+    border-radius: var(--vnp-radius);
+    padding: 10px 14px;
+    font-size: 14px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.vnp-alert--error {
+    background: #fef2f2;
+    border: 1px solid #fecaca;
+    color: var(--vnp-danger);
+}
+
+.vnp-alert--success {
+    background: #f0fdf4;
+    border: 1px solid #bbf7d0;
+    color: var(--vnp-success);
+}
+
+/* ---------- Main ---------- */
+.vnp-main {
+    width: min(560px, calc(100% - 32px));
+    margin: 18px auto 32px;
+    flex: 1;
+}
+
+/* ---------- Don hang ---------- */
+.vnp-order-card {
+    background: var(--vnp-card);
+    border: 1px solid var(--vnp-border);
+    border-radius: var(--vnp-radius);
+    box-shadow: var(--vnp-shadow);
+    padding: 16px 20px;
+    margin-bottom: 14px;
+}
+
+.vnp-merchant {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding-bottom: 12px;
+    margin-bottom: 12px;
+    border-bottom: 1px dashed var(--vnp-border);
+}
+
+.vnp-merchant-badge {
+    width: 38px;
+    height: 38px;
+    border-radius: 8px;
+    background: var(--vnp-blue);
+    color: #fff;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 14px;
+    flex-shrink: 0;
+}
+
+.vnp-merchant-name {
+    font-weight: 700;
+    font-size: 15px;
+}
+
+.vnp-merchant-sub {
+    font-size: 12px;
+    color: var(--vnp-muted);
+}
+
+.vnp-order-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 16px;
+    padding: 5px 0;
+    font-size: 14px;
+}
+
+.vnp-order-row span {
+    color: var(--vnp-muted);
+    flex-shrink: 0;
+}
+
+.vnp-order-row strong {
+    text-align: right;
+    word-break: break-all;
+}
+
+.vnp-amount {
+    color: var(--vnp-danger);
+    font-size: 17px;
+    font-weight: 800;
+}
+
+/* ---------- Tien trinh 3 buoc ---------- */
+.vnp-steps {
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 0;
+    margin: 4px 0 16px;
+    padding: 0 8px;
+}
+
+.vnp-step {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 96px;
+    position: relative;
+    font-size: 12px;
+    color: var(--vnp-muted);
+    text-align: center;
+}
+
+.vnp-step::before {
+    content: '';
+    position: absolute;
+    top: 15px;
+    left: -50%;
+    width: 100%;
+    height: 2px;
+    background: var(--vnp-border);
+    z-index: 0;
+}
+
+.vnp-step:first-child::before {
+    display: none;
+}
+
+.vnp-step-dot {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: var(--vnp-card);
+    border: 2px solid var(--vnp-border);
+    color: var(--vnp-muted);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 14px;
+    position: relative;
+    z-index: 1;
+    margin-bottom: 6px;
+}
+
+.vnp-step.is-active .vnp-step-dot,
+.vnp-step.is-done .vnp-step-dot {
+    background: var(--vnp-blue);
+    border-color: var(--vnp-blue);
+    color: #fff;
+}
+
+.vnp-step.is-active,
+.vnp-step.is-done {
+    color: var(--vnp-text);
+    font-weight: 600;
+}
+
+.vnp-step.is-active::before,
+.vnp-step.is-done::before {
+    background: var(--vnp-blue);
+}
+
+/* ---------- Panel chung ---------- */
+.vnp-panel {
+    background: var(--vnp-card);
+    border: 1px solid var(--vnp-border);
+    border-radius: var(--vnp-radius);
+    box-shadow: var(--vnp-shadow);
+    padding: 20px;
+}
+
+.vnp-panel-title {
+    margin: 0 0 4px;
+    font-size: 16px;
+    font-weight: 700;
+}
+
+.vnp-panel-sub {
+    margin: 0 0 16px;
+    font-size: 13px;
+    color: var(--vnp-muted);
+}
+
+/* ---------- Tabs phuong thuc ---------- */
+.vnp-tabs {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 16px;
+    border-bottom: 1px solid var(--vnp-border);
+    padding-bottom: 0;
+}
+
+.vnp-tab {
+    padding: 8px 12px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--vnp-muted);
+    border-bottom: 2px solid transparent;
+    margin-bottom: -1px;
+    white-space: nowrap;
+}
+
+.vnp-tab.is-active {
+    color: var(--vnp-blue);
+    border-bottom-color: var(--vnp-blue);
+}
+
+.vnp-tab.is-disabled {
+    opacity: .55;
+    cursor: not-allowed;
+}
+
+/* ---------- Lưới ngân hàng ---------- */
+.vnp-bank-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    margin-bottom: 18px;
+}
+
+.vnp-bank-item {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    padding: 12px 6px 10px;
+    border: 1.5px solid var(--vnp-border);
+    border-radius: var(--vnp-radius);
+    background: #fff;
+    cursor: pointer;
+    transition: border-color .15s, background .15s, box-shadow .15s;
+    text-align: center;
+}
+
+.vnp-bank-item:hover {
+    border-color: #a9c8e4;
+    background: #f8fbfe;
+}
+
+.vnp-bank-item input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.vnp-bank-item:has(input:checked) {
+    border-color: var(--vnp-blue);
+    background: var(--vnp-blue-soft);
+    box-shadow: 0 0 0 1px var(--vnp-blue);
+}
+
+.vnp-bank-logo {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 800;
+    font-size: 13px;
+    letter-spacing: -.3px;
+}
+
+.vnp-bank-name {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--vnp-text);
+    line-height: 1.25;
+}
+
+/* ---------- Form ---------- */
+.vnp-field {
+    margin-bottom: 14px;
+}
+
+.vnp-field label {
+    display: block;
+    font-size: 13px;
+    font-weight: 600;
+    margin-bottom: 6px;
+    color: var(--vnp-text);
+}
+
+.vnp-input {
+    width: 100%;
+    border: 1.5px solid var(--vnp-border);
+    border-radius: 8px;
+    padding: 11px 12px;
+    font-size: 15px;
+    font-family: inherit;
+    color: var(--vnp-text);
+    background: #fff;
+    outline: none;
+    transition: border-color .15s, box-shadow .15s;
+}
+
+.vnp-input:focus {
+    border-color: var(--vnp-blue);
+    box-shadow: 0 0 0 3px rgba(0, 102, 179, .15);
+}
+
+.vnp-input::placeholder {
+    color: #9ca3af;
+}
+
+.vnp-row {
+    display: flex;
+    gap: 12px;
+}
+
+.vnp-row .vnp-field {
+    flex: 1;
+}
+
+/* ---------- The thu nghiem ---------- */
+.vnp-test-cards {
+    margin-top: 6px;
+    border: 1px dashed #c7d7e6;
+    border-radius: 8px;
+    background: #f8fbfe;
+    padding: 10px 12px;
+    font-size: 13px;
+}
+
+.vnp-test-cards summary {
+    cursor: pointer;
+    font-weight: 600;
+    color: var(--vnp-blue);
+    user-select: none;
+}
+
+.vnp-test-list {
+    list-style: none;
+    margin: 10px 0 0;
+    padding: 0;
+}
+
+.vnp-test-list li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 6px 0;
+    border-top: 1px solid #e8f0f7;
+}
+
+.vnp-test-list li:first-child {
+    border-top: 0;
+}
+
+.vnp-test-num {
+    font-family: 'Consolas', 'Courier New', monospace;
+    font-size: 12.5px;
+    color: var(--vnp-text);
+    word-break: break-all;
+}
+
+.vnp-test-desc {
+    color: var(--vnp-muted);
+    font-size: 12px;
+    display: block;
+}
+
+.vnp-test-fill {
+    border: 1px solid var(--vnp-blue);
+    background: #fff;
+    color: var(--vnp-blue);
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 4px 10px;
+    cursor: pointer;
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+
+.vnp-test-fill:hover {
+    background: var(--vnp-blue);
+    color: #fff;
+}
+
+/* ---------- OTP ---------- */
+.vnp-sms {
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+    background: #f0fdf4;
+    border: 1px solid #bbf7d0;
+    border-radius: 8px;
+    padding: 12px 14px;
+    margin-bottom: 16px;
+    font-size: 13.5px;
+}
+
+.vnp-sms-icon {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    background: var(--vnp-success);
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    font-size: 16px;
+}
+
+.vnp-sms-body strong {
+    display: block;
+    font-size: 13px;
+    margin-bottom: 2px;
+}
+
+.vnp-sms-body p {
+    margin: 0;
+    color: #166534;
+}
+
+.vnp-otp-code {
+    font-family: 'Consolas', 'Courier New', monospace;
+    font-weight: 800;
+    font-size: 17px;
+    letter-spacing: 2px;
+    color: #14532d;
+}
+
+.vnp-otp-input {
+    text-align: center;
+    font-size: 24px;
+    font-weight: 700;
+    letter-spacing: 10px;
+    padding-left: calc(12px + 10px);
+}
+
+.vnp-countdown {
+    font-size: 13px;
+    color: var(--vnp-muted);
+    margin-top: 8px;
+    text-align: center;
+}
+
+.vnp-countdown b {
+    color: var(--vnp-danger);
+    font-variant-numeric: tabular-nums;
+}
+
+.vnp-countdown.is-expired b {
+    color: var(--vnp-danger);
+}
+
+/* ---------- Nút ---------- */
+.vnp-actions {
+    display: flex;
+    gap: 10px;
+    margin-top: 18px;
+    flex-wrap: wrap;
+}
+
+.vnp-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    border: 0;
+    border-radius: 8px;
+    padding: 12px 20px;
+    font-size: 15px;
+    font-weight: 700;
+    font-family: inherit;
+    cursor: pointer;
+    text-decoration: none;
+    transition: background .15s, opacity .15s;
+    flex: 1;
+    min-width: 140px;
+}
+
+.vnp-btn--primary {
+    background: var(--vnp-blue);
+    color: #fff;
+}
+
+.vnp-btn--primary:hover {
+    background: var(--vnp-blue-dark);
+    color: #fff;
+}
+
+.vnp-btn--ghost {
+    background: #fff;
+    color: var(--vnp-muted);
+    border: 1.5px solid var(--vnp-border);
+}
+
+.vnp-btn--ghost:hover {
+    background: #f9fafb;
+    color: var(--vnp-text);
+}
+
+.vnp-btn--danger-ghost {
+    background: transparent;
+    color: var(--vnp-danger);
+    border: 0;
+    font-weight: 600;
+    font-size: 13.5px;
+    padding: 8px;
+    min-width: 0;
+    flex: 0 0 auto;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.vnp-btn--danger-ghost:hover {
+    color: #b91c1c;
+}
+
+.vnp-cancel-row {
+    display: flex;
+    justify-content: center;
+    margin-top: 14px;
+}
+
+/* ---------- Trang ket qua ---------- */
+.vnp-result {
+    background: var(--vnp-card);
+    border: 1px solid var(--vnp-border);
+    border-radius: var(--vnp-radius);
+    box-shadow: var(--vnp-shadow);
+    padding: 36px 24px;
+    text-align: center;
+}
+
+.vnp-result-icon {
+    font-size: 56px;
+    line-height: 1;
+    margin-bottom: 14px;
+}
+
+.vnp-result-icon.is-ok {
+    color: var(--vnp-success);
+}
+
+.vnp-result-icon.is-fail {
+    color: var(--vnp-danger);
+}
+
+.vnp-result h1 {
+    font-size: 20px;
+    font-weight: 800;
+    margin: 0 0 8px;
+}
+
+.vnp-result-msg {
+    color: var(--vnp-muted);
+    font-size: 14px;
+    margin: 0 0 6px;
+}
+
+.vnp-result-code {
+    display: inline-block;
+    background: #f3f4f6;
+    border-radius: 6px;
+    padding: 4px 12px;
+    font-family: 'Consolas', 'Courier New', monospace;
+    font-size: 13px;
+    color: var(--vnp-text);
+    margin: 8px 0 4px;
+}
+
+.vnp-result-amount {
+    font-size: 22px;
+    font-weight: 800;
+    color: var(--vnp-danger);
+    margin: 10px 0 4px;
+}
+
+.vnp-redirect-hint {
+    font-size: 13px;
+    color: var(--vnp-muted);
+    margin-top: 16px;
+}
+
+.vnp-result .vnp-actions {
+    justify-content: center;
+    margin-top: 22px;
+}
+
+.vnp-result .vnp-btn {
+    flex: 0 1 auto;
+}
+
+/* ---------- Footer ---------- */
+.vnp-footer {
+    text-align: center;
+    font-size: 12.5px;
+    color: var(--vnp-muted);
+    padding: 18px 16px 26px;
+    border-top: 1px solid var(--vnp-border);
+    background: var(--vnp-card);
+}
+
+.vnp-footer i {
+    margin-right: 4px;
+}
+
+/* ---------- Responsive ---------- */
+@media (max-width: 520px) {
+    .vnp-bank-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+
+    .vnp-step {
+        width: 84px;
+        font-size: 11px;
+    }
+
+    .vnp-row {
+        flex-direction: column;
+        gap: 0;
+    }
+
+    .vnp-secure span {
+        display: none;
+    }
+
+    .vnp-otp-input {
+        letter-spacing: 6px;
+        padding-left: calc(12px + 6px);
+    }
+
+    .vnp-btn {
+        min-width: 100%;
+    }
+}

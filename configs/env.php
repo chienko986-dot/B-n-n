@@ -97,3 +97,18 @@ define('BANK_NAME', getenv('BANK_NAME') ?: '');
 define('BANK_CODE', getenv('BANK_CODE') ?: '');
 define('BANK_ACCOUNT', getenv('BANK_ACCOUNT') ?: '');
 define('BANK_ACCOUNT_NAME', getenv('BANK_ACCOUNT_NAME') ?: '');
+
+// VNPay (lay tai https://sandbox.vnpayment.vn > Thong tin shop)
+define('VNP_TMNCODE', getenv('VNP_TMNCODE') ?: '');
+define('VNP_HASHSECRET', getenv('VNP_HASHSECRET') ?: '');
+define('VNP_PAY_URL', getenv('VNP_PAY_URL') ?: 'https://sandbox.vnpayment.vn/paymentv2/vpcpay.html');
+// Return/IPN dung file rieng (khong co query string) de VNPay them tham so
+// bang "?" van khong lam loi action=vnpay-return / vnpay-ipn
+define('VNP_RETURN_URL', getenv('VNP_RETURN_URL') ?: (BASE_URL . 'vnpay_return.php'));
+define('VNP_IPN_URL', getenv('VNP_IPN_URL') ?: (BASE_URL . 'vnpay_ipn.php'));
+define('VNP_EXPIRE_MINUTES', (int) (getenv('VNP_EXPIRE_MINUTES') ?: 15));
+
+// Che do MO PHONG VNPay: '1' bat, '0' tat, rong -> tu bat khi chua co TMNCode
+$vnpSimulate = strtolower(trim((string) getenv('VNP_SIMULATE')));
+define('VNP_SIMULATE', $vnpSimulate === '1' || ($vnpSimulate === '' && VNP_TMNCODE === ''));
+unset($vnpSimulate);

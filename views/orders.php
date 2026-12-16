@@ -12,6 +12,7 @@ $flash = get_flash();
 $phuongThucNhan = [
     'tien_mat'      => ['COD', 'bi-cash-coin'],
     'chuyen_khoan'  => ['Chuyển khoản', 'bi-bank'],
+    'vnpay'         => ['VNPay', 'bi-credit-card-2-front'],
 ];
 ?>
 

@@ -168,6 +168,48 @@ class DishModel extends BaseModel
         return $map[(int) $id] ?? [];
     }
 
+    // Tat ca topping cua 1 mon (ke ca da an) - dung cho trang admin
+    public function allToppings($id)
+    {
+        $stmt = $this->pdo->prepare(
+            'SELECT * FROM monan_topping WHERE monan_id = ? ORDER BY thu_tu ASC, id ASC'
+        );
+        $stmt->execute([(int) $id]);
+        return $stmt->fetchAll();
+    }
+
+    // Thay toan bo topping cua 1 mon bang danh sach moi (xoa cu, them moi)
+    public function replaceToppings($monanId, array $toppings)
+    {
+        $monanId = (int) $monanId;
+
+        $del = $this->pdo->prepare('DELETE FROM monan_topping WHERE monan_id = ?');
+        $del->execute([$monanId]);
+
+        if (empty($toppings)) {
+            return;
+        }
+
+        $ins = $this->pdo->prepare(
+            'INSERT INTO monan_topping (monan_id, ten_topping, gia, thu_tu, trang_thai)
+             VALUES (?, ?, ?, ?, 1)'
+        );
+
+        $thuTu = 0;
+        foreach ($toppings as $top) {
+            $ten = trim((string) ($top['ten_topping'] ?? ''));
+            if ($ten === '') {
+                continue;
+            }
+            $gia = (float) ($top['gia'] ?? 0);
+            if ($gia < 0) {
+                $gia = 0;
+            }
+            $ins->execute([$monanId, mb_substr($ten, 0, 100, 'UTF-8'), $gia, $thuTu]);
+            $thuTu++;
+        }
+    }
+
     // Anh phu cua 1 mon (mon hien tai chua co anh phu -> mang rong)
     public function getImages($id)
     {

@@ -16,6 +16,7 @@
 $errors = $errors ?? [];
 $old    = $old ?? [];
 $flash  = get_flash();
+$vnpayEnabled = $vnpayEnabled ?? VnpayModel::isConfigured();
 
 $dsDiaChi       = $dsDiaChi ?? [];
 $diachiDuocChon = $diachiDuocChon ?? null;
@@ -338,6 +339,19 @@ $dsDiaChinh = dia_chinh_du_lieu();
                                 <?= ($old['thanh_toan'] ?? '') === 'chuyen_khoan' ? 'checked' : '' ?>>
                             <span><i class="bi bi-bank"></i> Chuyển khoản ngân hàng</span>
                         </label>
+                        <label class="payment-option">
+                            <input type="radio" name="thanh_toan" value="vnpay"
+                                <?= ($old['thanh_toan'] ?? '') === 'vnpay' ? 'checked' : '' ?>>
+                            <span><i class="bi bi-credit-card-2-front"></i> Thanh toán online qua VNPay</span>
+                        </label>
+                        <small class="text-muted d-block mt-2">
+                            <i class="bi bi-info-circle me-1"></i>
+                            <?= VnpayModel::isSimulated()
+                                ? 'Bạn sẽ được chuyển đến trang thanh toán mô phỏng (không giao dịch thật).'
+                                : ($vnpayEnabled
+                                    ? 'Bạn sẽ được chuyển đến trang thanh toán an toàn của VNPay.'
+                                    : 'Bạn sẽ được chuyển đến trang thanh toán an toàn của VNPay (cần cấu hình thông tin shop).') ?>
+                        </small>
                         <?= field_error($errors, 'thanh_toan') ?>
                     </div>
                 </div>

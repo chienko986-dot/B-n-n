@@ -118,6 +118,44 @@
                     </div>
                 </div>
             </div>
+
+            <!-- Box Topping -->
+            <div class="admin-card mt-4">
+                <div class="admin-card-header">
+                    <h2 class="admin-card-title">
+                        <i class="bi bi-plus-circle-fill text-primary"></i>
+                        Topping của món
+                    </h2>
+                </div>
+                <div class="admin-card-body">
+                    <div class="form-text mb-3">
+                        Khách hàng có thể chọn thêm topping khi đặt món này (không bắt buộc). Để trống tên dòng thì dòng đó sẽ không được lưu.
+                    </div>
+
+                    <div id="toppingRows">
+                        <?php $danhSachTopping = $toppings ?? []; ?>
+                        <?php foreach ($danhSachTopping as $top): ?>
+                            <div class="input-group mb-2 topping-row">
+                                <input type="text" class="form-control" name="topping_ten[]"
+                                       placeholder="Tên topping, vd: Trứng, Phô mai..."
+                                       value="<?= htmlspecialchars($top['ten_topping'] ?? '', ENT_QUOTES, 'UTF-8') ?>">
+                                <input type="number" class="form-control" name="topping_gia[]"
+                                       min="0" step="1000" placeholder="Giá (đ)"
+                                       style="max-width: 160px;"
+                                       value="<?= htmlspecialchars($top['gia'] ?? 0, ENT_QUOTES, 'UTF-8') ?>">
+                                <button type="button" class="btn btn-outline-danger" title="Xóa dòng"
+                                        onclick="this.closest('.topping-row').remove()">
+                                    <i class="bi bi-trash"></i>
+                                </button>
+                            </div>
+                        <?php endforeach; ?>
+                    </div>
+
+                    <button type="button" class="btn btn-sm btn-outline-primary" id="addToppingBtn">
+                        <i class="bi bi-plus-lg me-1"></i> Thêm topping
+                    </button>
+                </div>
+            </div>
         </div>
 
         <!-- Cột Phụ: Ảnh & Trạng thái -->
@@ -209,3 +247,19 @@
         </div>
     </div>
 </form>
+
+<script>
+document.getElementById('addToppingBtn').addEventListener('click', function () {
+    var row = document.createElement('div');
+    row.className = 'input-group mb-2 topping-row';
+    row.innerHTML =
+        '<input type="text" class="form-control" name="topping_ten[]" placeholder="Tên topping, vd: Trứng, Phô mai...">' +
+        '<input type="number" class="form-control" name="topping_gia[]" min="0" step="1000" placeholder="Giá (đ)" style="max-width: 160px;">' +
+        '<button type="button" class="btn btn-outline-danger" title="Xóa dòng"><i class="bi bi-trash"></i></button>';
+    row.querySelector('button').addEventListener('click', function () {
+        row.remove();
+    });
+    document.getElementById('toppingRows').appendChild(row);
+    row.querySelector('input').focus();
+});
+</script>

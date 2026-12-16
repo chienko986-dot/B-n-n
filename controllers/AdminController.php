@@ -91,12 +91,42 @@ class AdminController
         ]);
     }
 
+    // Doc danh sach topping tu form (topping_ten[] / topping_gia[] song song)
+    private static function docToppingsTuPost(): array
+    {
+        $tenList = (array) ($_POST['topping_ten'] ?? []);
+        $giaList = (array) ($_POST['topping_gia'] ?? []);
+
+        $toppings = [];
+        foreach ($tenList as $i => $ten) {
+            $ten = trim((string) $ten);
+            if ($ten === '') {
+                continue;
+            }
+            $giaRaw = trim((string) ($giaList[$i] ?? ''));
+            $gia = $giaRaw === '' ? 0.0 : (float) $giaRaw;
+            $toppings[] = ['ten_topping' => $ten, 'gia' => $gia];
+        }
+        return $toppings;
+    }
+
+    private static function coGiaToppingAm(array $toppings): bool
+    {
+        foreach ($toppings as $top) {
+            if ((float) ($top['gia'] ?? 0) < 0) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     public function dishCreate()
     {
         $this->checkAuth();
 
         $categories = $this->categoryModel->getActive();
         $error = '';
+        $toppings = [];
         $dish = [
             'ten_mon'      => '',
             'danhmuc_id'   => '',
@@ -126,6 +156,7 @@ class AdminController
                 $khauPhan = trim($_POST['khau_phan'] ?? '');
                 $thoiGian = trim($_POST['thoi_gian_chuan_bi'] ?? '');
                 $imagePath = trim($_POST['hinh_anh_url'] ?? '');
+                $toppings = self::docToppingsTuPost();
 
                 if ($tenMon === '') {
                     $error = 'Vui lòng nhập tên món ăn.';
@@ -135,6 +166,8 @@ class AdminController
                     $error = 'Giá bán không được âm.';
                 } elseif ($giaGoc !== null && $giaGoc < 0) {
                     $error = 'Giá gốc không được âm.';
+                } elseif (self::coGiaToppingAm($toppings)) {
+                    $error = 'Giá topping không được âm.';
                 } else {
                     // Xử lý upload ảnh nếu có
                     if (!empty($_FILES['hinh_anh']['name'])) {
@@ -146,7 +179,7 @@ class AdminController
                     }
 
                     if ($error === '') {
-                        $this->dishModel->create([
+                        $dishId = $this->dishModel->create([
                             'danhmuc_id'   => $danhmucId,
                             'ten_mon'      => $tenMon,
                             'gia'          => $gia,
@@ -159,6 +192,8 @@ class AdminController
                             'so_luong_ton' => $soLuongTon,
                             'trang_thai'   => $trangThai,
                         ]);
+
+                        $this->dishModel->replaceToppings($dishId, $toppings);
 
                         set_flash('success', "Đã thêm món ăn '$tenMon' thành công!");
                         header('Location: ' . BASE_URL . '?action=admin/dishes');
@@ -187,6 +222,7 @@ class AdminController
             'currentPage' => 'dishes',
             'categories'  => $categories,
             'dish'        => $dish,
+            'toppings'    => $toppings,
             'isEdit'      => false,
             'error'       => $error,
         ]);
@@ -207,6 +243,7 @@ class AdminController
 
         $categories = $this->categoryModel->getActive();
         $error = '';
+        $toppings = $this->dishModel->allToppings($id);
 
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if (!is_valid_csrf_token($_POST['_csrf_token'] ?? null)) {
@@ -223,6 +260,7 @@ class AdminController
                 $khauPhan = trim($_POST['khau_phan'] ?? '');
                 $thoiGian = trim($_POST['thoi_gian_chuan_bi'] ?? '');
                 $imagePath = $dish['hinh_anh'];
+                $toppings = self::docToppingsTuPost();
 
                 if (!empty($_POST['hinh_anh_url'])) {
                     $imagePath = trim($_POST['hinh_anh_url']);
@@ -236,6 +274,8 @@ class AdminController
                     $error = 'Giá bán không được âm.';
                 } elseif ($giaGoc !== null && $giaGoc < 0) {
                     $error = 'Giá gốc không được âm.';
+                } elseif (self::coGiaToppingAm($toppings)) {
+                    $error = 'Giá topping không được âm.';
                 } else {
                     if (!empty($_FILES['hinh_anh']['name'])) {
                         try {
@@ -259,6 +299,8 @@ class AdminController
                             'so_luong_ton' => $soLuongTon,
                             'trang_thai'   => $trangThai,
                         ]);
+
+                        $this->dishModel->replaceToppings($id, $toppings);
 
                         set_flash('success', "Đã cập nhật món ăn '$tenMon' thành công!");
                         header('Location: ' . BASE_URL . '?action=admin/dishes');
@@ -287,6 +329,7 @@ class AdminController
             'currentPage' => 'dishes',
             'categories'  => $categories,
             'dish'        => $dish,
+            'toppings'    => $toppings,
             'isEdit'      => true,
             'error'       => $error,
         ]);

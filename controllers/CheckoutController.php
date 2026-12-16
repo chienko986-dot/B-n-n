@@ -34,6 +34,7 @@ class CheckoutController
         $title  = 'Đặt hàng - AnLaMe';
         $view   = 'checkout';
         $errors = [];
+        $vnpayEnabled = VnpayModel::isConfigured();
 
         // Tu dong dien ten / so dien thoai tu TAI KHOAN (khach van sua duoc khi dat hang)
         $old       = [];
@@ -108,6 +109,7 @@ class CheckoutController
         if (!empty($errors)) {
             $title = 'Đặt hàng - AnLaMe';
             $view  = 'checkout';
+            $vnpayEnabled = VnpayModel::isConfigured();
 
             $phienDiaChi        = $this->duLieuSoDiaChi($old);
             $dsDiaChi           = $phienDiaChi['dsDiaChi'];
@@ -183,6 +185,7 @@ class CheckoutController
             $title  = 'Đặt hàng - AnLaMe';
             $view   = 'checkout';
             $errors = ['top' => $e->getMessage()];
+            $vnpayEnabled = VnpayModel::isConfigured();
 
             $phienDiaChi        = $this->duLieuSoDiaChi($old);
             $dsDiaChi           = $phienDiaChi['dsDiaChi'];
@@ -192,12 +195,31 @@ class CheckoutController
             return;
         }
 
+        // Don VNPay: chuyen khach sang trang thanh toan an toan cua VNPay
+        if ($old['thanh_toan'] === 'vnpay') {
+            try {
+                $paymentUrl = VnpayModel::buildPaymentUrl($donHang);
+            } catch (Exception $e) {
+                $title  = 'Đặt hàng - AnLaMe';
+                $view   = 'checkout';
+                $errors = ['top' => $e->getMessage()];
+                $vnpayEnabled = VnpayModel::isConfigured();
+
+                $phienDiaChi     = $this->duLieuSoDiaChi($old);
+                $dsDiaChi        = $phienDiaChi['dsDiaChi'];
+                $diachiDuocChon  = $phienDiaChi['diachiDuocChon'];
+
+                require_once PATH_VIEW_MAIN;
+                return;
+            }
+        }
+
         // 5. Thanh cong: xoa gio hang va ghi nho ma don de hien thi trang success
         CartModel::clear();
         $_SESSION['ma_don_hang'] = $donHang['ma_don'];
 
         // Post/Redirect/Get: tranh truong hop F5 tao don hang lan nua
-        redirect_to(BASE_URL . '?action=order-success');
+        redirect_to($paymentUrl ?? (BASE_URL . '?action=order-success'));
     }
 
     /**
@@ -523,8 +545,10 @@ class CheckoutController
             $errors['ghi_chu'] = 'Ghi chú không được quá 500 ký tự.';
         }
 
-        if (!in_array($data['thanh_toan'], ['tien_mat', 'chuyen_khoan'], true)) {
+        if (!in_array($data['thanh_toan'], ['tien_mat', 'chuyen_khoan', 'vnpay'], true)) {
             $errors['thanh_toan'] = 'Hình thức thanh toán không hợp lệ.';
+        } elseif ($data['thanh_toan'] === 'vnpay' && !VnpayModel::isConfigured()) {
+            $errors['thanh_toan'] = 'VNPay chưa được cấu hình, vui lòng chọn hình thức thanh toán khác.';
         }
 
         return $errors;
