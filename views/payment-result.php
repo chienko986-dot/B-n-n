@@ -39,7 +39,7 @@ $thanhCong = !empty($ketQua['success']);
                         <i class="bi bi-wallet2"></i>
                         <div>
                             <small>Phương thức</small>
-                            <strong>Thanh toán online qua VNPay</strong>
+                            <strong>Thanh toán VNPay Demo trên website</strong>
                         </div>
                     </li>
                     <li>
@@ -95,7 +95,7 @@ $thanhCong = !empty($ketQua['success']);
                 <p class="summary-note mt-3">
                     <i class="bi bi-shield-check"></i>
                     <?php if ($thanhCong): ?>
-                        Đơn hàng đã được xác nhận thanh toán và đang chờ quán xử lý.
+                        Đơn hàng đã được thanh toán thành công và quán đang chuẩn bị món cho bạn.
                     <?php else: ?>
                         Đơn hàng của bạn vẫn được lưu. Bạn có thể thử thanh toán lại hoặc chọn hình thức khác khi đặt đơn mới.
                     <?php endif; ?>

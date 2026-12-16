@@ -173,6 +173,23 @@ CREATE TABLE THANHTOAN (
     CONSTRAINT chk_thanhtoan_so_tien CHECK (so_tien >= 0)
 ) ENGINE=InnoDB;
 
+CREATE TABLE GIAODICH_THANHTOAN (
+    id              INT AUTO_INCREMENT PRIMARY KEY,
+    donhang_id      INT NOT NULL,
+    ma_giao_dich    VARCHAR(50) NOT NULL,
+    so_tien         DECIMAL(12,2) NOT NULL,
+    phuong_thuc     ENUM('qr', 'bank', 'atm') NOT NULL,
+    trang_thai      ENUM('pending', 'paid', 'failed', 'cancelled') NOT NULL DEFAULT 'pending',
+    ngay_tao        DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    ngay_cap_nhat   DATETIME NULL,
+    CONSTRAINT uq_giaodich_ma UNIQUE (ma_giao_dich),
+    CONSTRAINT fk_giaodich_donhang
+        FOREIGN KEY (donhang_id) REFERENCES DONHANG(id)
+        ON UPDATE CASCADE ON DELETE CASCADE,
+    INDEX idx_giaodich_donhang (donhang_id),
+    INDEX idx_giaodich_trang_thai (trang_thai)
+) ENGINE=InnoDB;
+
 CREATE TABLE DANHGIA (
     id              INT AUTO_INCREMENT PRIMARY KEY,
     nguoidung_id    INT NOT NULL,
@@ -577,4 +594,21 @@ ALTER TABLE THANHTOAN
     ADD COLUMN ma_ket_qua VARCHAR(20) NULL AFTER ma_giao_dich,
     ADD COLUMN ngan_hang VARCHAR(50) NULL AFTER ma_ket_qua,
     ADD INDEX idx_thanhtoan_ma_giao_dich (ma_giao_dich);
+
+CREATE TABLE IF NOT EXISTS GIAODICH_THANHTOAN (
+    id              INT AUTO_INCREMENT PRIMARY KEY,
+    donhang_id      INT NOT NULL,
+    ma_giao_dich    VARCHAR(50) NOT NULL,
+    so_tien         DECIMAL(12,2) NOT NULL,
+    phuong_thuc     ENUM('qr', 'bank', 'atm') NOT NULL,
+    trang_thai      ENUM('pending', 'paid', 'failed', 'cancelled') NOT NULL DEFAULT 'pending',
+    ngay_tao        DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    ngay_cap_nhat   DATETIME NULL,
+    CONSTRAINT uq_giaodich_ma UNIQUE (ma_giao_dich),
+    CONSTRAINT fk_giaodich_donhang
+        FOREIGN KEY (donhang_id) REFERENCES DONHANG(id)
+        ON UPDATE CASCADE ON DELETE CASCADE,
+    INDEX idx_giaodich_donhang (donhang_id),
+    INDEX idx_giaodich_trang_thai (trang_thai)
+) ENGINE=InnoDB;
 

@@ -48,6 +48,8 @@ match ($action) {
     'vnpay-return'          => (new PaymentController)->vnpayReturn(),
     'vnpay-ipn'             => (new PaymentController)->vnpayIpn(),
     'vnpay-pay'             => (new PaymentController)->payAgain(),
+    'vnpay-process'         => (new PaymentController)->processDemo(),
+    'vnpay-result'          => (new PaymentController)->demoResult(),
 
     // ---------- QUẢN TRỊ VIÊN (ADMIN) ----------
     'admin'                 => (new AdminController)->dashboard(),

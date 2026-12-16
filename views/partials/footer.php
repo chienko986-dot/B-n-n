@@ -78,6 +78,8 @@
     <script src="<?= BASE_URL ?>assets/js/cart.js"></script>
     <script src="<?= BASE_URL ?>assets/js/checkout.js"></script>
     <script src="<?= BASE_URL ?>assets/js/order-status.js"></script>
+    <script src="<?= BASE_URL ?>assets/js/qrcode.min.js"></script>
+    <script src="<?= BASE_URL ?>assets/js/vnpay-demo.js"></script>
 </body>
 
 </html>

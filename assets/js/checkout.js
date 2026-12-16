@@ -434,14 +434,21 @@
             if (radioChon) { radioChon.checked = true; }
             chuyenCheDoModal('chon');
 
-            // Xoa ket qua cu tren cascading modal
+            // Reset lua chon cu tren cascading modal (giu lai danh sach phuong/xa neu da nap)
             var tinhM  = document.getElementById('m_tinh_id');
             var xaM    = document.getElementById('m_xa_id');
             var soNhaM = document.getElementById('m_so_nha');
 
-            if (xaM)    { datSelect(xaM, [], '', '-- Chọn phường / xã --'); }
+            if (xaM) {
+                if (xaM.options.length > 1) {
+                    xaM.value = '';
+                    xaM.disabled = false;
+                } else {
+                    datSelect(xaM, [], '', '-- Chọn phường / xã --');
+                    if (tinhM) { tinhM.dispatchEvent(new Event('change')); }
+                }
+            }
             if (soNhaM) { soNhaM.value = ''; }
-            if (tinhM)  { tinhM.dispatchEvent(new Event('change')); }
             cascadingModal.capNhatPreview();
 
             moModal();

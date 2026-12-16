@@ -179,7 +179,7 @@ $choXacNhanThanhToan = order_awaiting_payment_confirm($don['trang_thai'], $phuon
                     <p class="summary-note">
                         <i class="bi <?= $daThanhToan ? 'bi-credit-card-2-front' : 'bi-exclamation-circle' ?>"></i>
                         <?php if ($daThanhToan): ?>
-                            Đã thanh toán online qua VNPay
+                            Đã thanh toán online qua VNPay Demo
                             <?php if (!empty($don['ma_giao_dich'])): ?>
                                 · Mã giao dịch <?= htmlspecialchars((string) $don['ma_giao_dich'], ENT_QUOTES, 'UTF-8') ?>
                             <?php endif; ?>

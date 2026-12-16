@@ -70,8 +70,12 @@ class OrderModel extends BaseModel
             : 'tien_mat';
 
         if ($phuongThuc === 'vnpay'
-            && (!VnpayModel::isConfigured() || !$this->supportsPaymentMethod('vnpay'))) {
+            && !VnpayModel::isConfigured()) {
             throw new Exception('VNPay chưa được cấu hình cho hệ thống, vui lòng chọn hình thức thanh toán khác.');
+        }
+
+        if ($phuongThuc === 'vnpay') {
+            (new VnpayModel())->ensureDemoSchema();
         }
 
         // Bat dau transaction

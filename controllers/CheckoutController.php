@@ -579,7 +579,7 @@ class CheckoutController
         if (!in_array($data['thanh_toan'], ['tien_mat', 'chuyen_khoan', 'vnpay'], true)) {
             $errors['thanh_toan'] = 'Hình thức thanh toán không hợp lệ.';
         } elseif ($data['thanh_toan'] === 'vnpay' && !VnpayModel::isConfigured()) {
-            $errors['thanh_toan'] = 'VNPay chưa được cấu hình, vui lòng chọn hình thức thanh toán khác.';
+            $errors['thanh_toan'] = 'VNPay Demo chưa sẵn sàng, vui lòng chọn hình thức thanh toán khác.';
         }
 
         return $errors;

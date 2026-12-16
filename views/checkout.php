@@ -225,23 +225,22 @@ $dsDiaChinh = dia_chinh_ds_noi_thanh_ha_noi();
 
                                     <div class="form-group">
                                         <label for="xa_id">Phường / Xã <span class="required">*</span></label>
+                                        <?php
+                                        $tinhIdChon = ($old['tinh_id'] ?? '') !== '' ? (string) $old['tinh_id'] : '01';
+                                        $dsXa = [];
+                                        foreach ($dsDiaChinh as $tinh) {
+                                            if ((string) $tinh['id'] === $tinhIdChon) {
+                                                $dsXa = $tinh['wards'] ?? [];
+                                                break;
+                                            }
+                                        }
+                                        ?>
                                         <select id="xa_id"
                                                 name="xa_id"
                                                 class="form-control addr-select <?= !empty($errors['xa_id']) ? 'is-invalid' : '' ?>"
-                                                data-cap="xa"
-                                                <?= ($old['tinh_id'] ?? '') === '' ? 'disabled' : '' ?>>
+                                                data-cap="xa">
                                             <option value="">-- Chọn phường / xã --</option>
-                                            <?php
-                                            $dsXa = [];
-                                            if (($old['tinh_id'] ?? '') !== '') {
-                                                foreach ($dsDiaChinh as $tinh) {
-                                                    if ((string) $tinh['id'] === (string) $old['tinh_id']) {
-                                                        $dsXa = $tinh['wards'] ?? [];
-                                                        break;
-                                                    }
-                                                }
-                                            }
-                                            foreach ($dsXa as $xa): ?>
+                                            <?php foreach ($dsXa as $xa): ?>
                                                 <option value="<?= htmlspecialchars((string) $xa['id'], ENT_QUOTES, 'UTF-8') ?>"
                                                     <?= (string) ($old['xa_id'] ?? '') === (string) $xa['id'] ? 'selected' : '' ?>>
                                                     <?= htmlspecialchars((string) $xa['name'], ENT_QUOTES, 'UTF-8') ?>
@@ -268,7 +267,7 @@ $dsDiaChinh = dia_chinh_ds_noi_thanh_ha_noi();
                                         <span class="addr-preview-label">Địa chỉ đầy đủ</span>
                                         <p class="addr-preview" id="addrPreview" aria-live="polite">
                                             <i class="bi bi-geo-alt"></i>
-                                            <span>Chọn tỉnh / thành, phường / xã để xem địa chỉ.</span>
+                                            <span>Chọn phường / xã và nhập số nhà để xem địa chỉ.</span>
                                         </p>
                                     </div>
                                 </div>
@@ -319,7 +318,7 @@ $dsDiaChinh = dia_chinh_ds_noi_thanh_ha_noi();
                             </label>
                             <small class="text-muted d-block mt-2">
                                 <i class="bi bi-info-circle me-1"></i>
-                                Bạn sẽ được chuyển đến trang thanh toán an toàn của VNPay.
+                                Cổng VNPay Demo mô phỏng QR, ngân hàng và thẻ ATM trên website.
                             </small>
                         <?php endif; ?>
                         <?= field_error($errors, 'thanh_toan') ?>
@@ -443,8 +442,13 @@ $dsDiaChinh = dia_chinh_ds_noi_thanh_ha_noi();
 
                                 <div class="form-group">
                                     <label for="m_xa_id">Phường / Xã <span class="required">*</span></label>
-                                    <select id="m_xa_id" name="xa_id" class="form-control addr-select" data-cap="xa" disabled>
+                                    <select id="m_xa_id" name="xa_id" class="form-control addr-select" data-cap="xa">
                                         <option value="">-- Chọn phường / xã --</option>
+                                        <?php foreach ($dsXa as $xa): ?>
+                                            <option value="<?= htmlspecialchars((string) $xa['id'], ENT_QUOTES, 'UTF-8') ?>">
+                                                <?= htmlspecialchars((string) $xa['name'], ENT_QUOTES, 'UTF-8') ?>
+                                            </option>
+                                        <?php endforeach; ?>
                                     </select>
                                 </div>
 
@@ -459,7 +463,7 @@ $dsDiaChinh = dia_chinh_ds_noi_thanh_ha_noi();
                                     <span class="addr-preview-label">Địa chỉ đầy đủ</span>
                                     <p class="addr-preview" id="m_addrPreview" aria-live="polite">
                                         <i class="bi bi-geo-alt"></i>
-                                        <span>Chọn tỉnh / thành, phường / xã để xem địa chỉ.</span>
+                                        <span>Chọn phường / xã và nhập số nhà để xem địa chỉ.</span>
                                     </p>
                                 </div>
                             </div>
