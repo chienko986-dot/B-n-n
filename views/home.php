@@ -1,131 +1,12 @@
 <?php
 $formatPrice = fn($price) => number_format($price, 0, ',', '.') . 'đ';
 
-$categories = [
-    ['name' => 'Món Việt',      'icon' => 'bi-basket2-fill', 'tone' => 'tone-1'],
-    ['name' => 'Phở & Bún',     'icon' => 'bi-cup-hot-fill', 'tone' => 'tone-2'],
-    ['name' => 'Fastfood',      'icon' => 'bi-egg-fried',    'tone' => 'tone-3'],
-    ['name' => 'Pizza & Pasta', 'icon' => 'bi-circle-fill',  'tone' => 'tone-4'],
-    ['name' => 'Tráng miệng',   'icon' => 'bi-cake2-fill',   'tone' => 'tone-5'],
-    ['name' => 'Đồ uống',       'icon' => 'bi-cup-straw',    'tone' => 'tone-6'],
-];
-
-$dishes = [
-    [
-        'id' => 1,
-        'name' => 'Cơm tấm sườn nướng',
-        'category' => 'Món Việt',
-        'desc' => 'Sườn nướng mật ong, cơm tấm mềm, ăn kèm bì và chả trứng.',
-        'price' => 45000,
-        'old_price' => 55000,
-        'rating' => '4.9',
-        'sold' => 320,
-        'tag' => 'Bán chạy',
-        'icon' => 'bi-basket2',
-        'tone' => 'tone-1',
-        'image' => 'assets/images/dishes/com-tam.jpg',
-    ],
-    [
-        'id' => 2,
-        'name' => 'Phở bò đặc biệt',
-        'category' => 'Phở & Bún',
-        'desc' => 'Nước dùng hầm xương 12 tiếng, bò tái, bò viên và gầu giòn.',
-        'price' => 59000,
-        'old_price' => 0,
-        'rating' => '4.8',
-        'sold' => 210,
-        'tag' => 'Món mới',
-        'icon' => 'bi-cup-hot',
-        'tone' => 'tone-2',
-        'image' => 'assets/images/dishes/pho-bo.jpg',
-    ],
-    [
-        'id' => 3,
-        'name' => 'Burger bò phô mai',
-        'category' => 'Fastfood',
-        'desc' => 'Bò Úc nướng than, phô mai cheddar tan chảy, sốt đặc biệt.',
-        'price' => 69000,
-        'old_price' => 89000,
-        'rating' => '4.7',
-        'sold' => 180,
-        'tag' => '-22%',
-        'icon' => 'bi-egg-fried',
-        'tone' => 'tone-3',
-        'image' => 'assets/images/dishes/burger.jpg',
-    ],
-    [
-        'id' => 4,
-        'name' => 'Pizza hải sản',
-        'category' => 'Pizza & Pasta',
-        'desc' => 'Đế mỏng giòn, tôm, mực, thanh cua và phô mai mozzarella.',
-        'price' => 159000,
-        'old_price' => 199000,
-        'rating' => '4.8',
-        'sold' => 96,
-        'tag' => 'Combo',
-        'icon' => 'bi-circle-square',
-        'tone' => 'tone-4',
-        'image' => 'assets/images/dishes/pizza.jpg',
-    ],
-    [
-        'id' => 5,
-        'name' => 'Bún chả Hà Nội',
-        'category' => 'Phở & Bún',
-        'desc' => 'Chả viên nướng thơm lừng, nước mắm chua ngọt chuẩn vị Hà thành.',
-        'price' => 49000,
-        'old_price' => 0,
-        'rating' => '4.9',
-        'sold' => 275,
-        'tag' => 'Bán chạy',
-        'icon' => 'bi-bowl-hot',
-        'tone' => 'tone-2',
-        'image' => 'assets/images/dishes/bun-cha.jpg',
-    ],
-    [
-        'id' => 6,
-        'name' => 'Gà rán giòn cay',
-        'category' => 'Fastfood',
-        'desc' => 'Gà ướp sốt cay Hàn Quốc, lớp vỏ giòn rụm, ăn là mê.',
-        'price' => 79000,
-        'old_price' => 99000,
-        'rating' => '4.7',
-        'sold' => 340,
-        'tag' => 'Hot',
-        'icon' => 'bi-fire',
-        'tone' => 'tone-3',
-        'image' => 'assets/images/dishes/ga-ran.jpg',
-    ],
-    [
-        'id' => 7,
-        'name' => 'Bánh flan trứng',
-        'category' => 'Tráng miệng',
-        'desc' => 'Flan mềm mịn, caramel đắng nhẹ, thêm cà phê đá là hết sảy.',
-        'price' => 25000,
-        'old_price' => 0,
-        'rating' => '4.9',
-        'sold' => 150,
-        'tag' => 'Món mới',
-        'icon' => 'bi-cake2',
-        'tone' => 'tone-5',
-        'image' => 'assets/images/dishes/flan.jpg',
-    ],
-    [
-        'id' => 8,
-        'name' => 'Trà đào cam sả',
-        'category' => 'Đồ uống',
-        'desc' => 'Trà đào thơm, cam tươi và sả, ly lớn 700ml giải nhiệt.',
-        'price' => 35000,
-        'old_price' => 45000,
-        'rating' => '4.8',
-        'sold' => 410,
-        'tag' => '-22%',
-        'icon' => 'bi-cup-straw',
-        'tone' => 'tone-6',
-        'image' => 'assets/images/dishes/tra-dao.jpg',
-    ],
-];
+$categories = $categories ?? [];
+$dishes = $dishes ?? [];
 
 $categoryCounts = array_count_values(array_column($dishes, 'category'));
+
+$flash = get_flash();
 
 $steps = [
     ['icon' => 'bi-hand-index-thumb', 'title' => 'Chọn món yêu thích', 'desc' => 'Lướt thực đơn, thêm món vào giỏ chỉ với một chạm.'],
@@ -133,6 +14,15 @@ $steps = [
     ['icon' => 'bi-scooter', 'title' => 'Nhận món tận cửa', 'desc' => 'Tài xế giao trong 20 phút, món nóng hổi, chuẩn vị.'],
 ];
 ?>
+
+<?php if ($flash): ?>
+    <div class="container" style="margin-top: 1rem;">
+        <div class="alert alert-<?= $flash['type'] === 'error' ? 'danger' : 'success' ?> shop-alert" role="alert">
+            <i class="bi <?= $flash['type'] === 'error' ? 'bi-exclamation-circle-fill' : 'bi-check-circle-fill' ?>"></i>
+            <?= htmlspecialchars($flash['message'], ENT_QUOTES, 'UTF-8') ?>
+        </div>
+    </div>
+<?php endif; ?>
 
 <section class="hero-wrap">
     <div class="container">
@@ -275,8 +165,8 @@ $steps = [
         <div class="cat-grid">
             <?php foreach ($categories as $category): ?>
                 <a href="#thuc-don" class="cat-card" data-filter="<?= htmlspecialchars($category['name'], ENT_QUOTES, 'UTF-8') ?>">
-                    <span class="cat-icon <?= $category['tone'] ?>"><i class="bi <?= $category['icon'] ?>"></i></span>
-                    <strong><?= $category['name'] ?></strong>
+                    <span class="cat-icon <?= htmlspecialchars($category['tone'], ENT_QUOTES, 'UTF-8') ?>"><i class="bi <?= htmlspecialchars($category['icon'], ENT_QUOTES, 'UTF-8') ?>"></i></span>
+                    <strong><?= htmlspecialchars($category['name'], ENT_QUOTES, 'UTF-8') ?></strong>
                     <small><?= $categoryCounts[$category['name']] ?? 0 ?> món</small>
                 </a>
             <?php endforeach; ?>
@@ -320,7 +210,7 @@ $steps = [
                     <button class="chip is-active" type="button" data-filter="all">Tất cả</button>
                     <?php foreach ($categories as $category): ?>
                         <button class="chip" type="button" data-filter="<?= htmlspecialchars($category['name'], ENT_QUOTES, 'UTF-8') ?>">
-                            <?= $category['name'] ?>
+                            <?= htmlspecialchars($category['name'], ENT_QUOTES, 'UTF-8') ?>
                         </button>
                     <?php endforeach; ?>
                 </div>
@@ -332,28 +222,31 @@ $steps = [
             <?php foreach ($dishes as $dish): ?>
                 <article class="dish-card reveal"
                     data-id="<?= (int) $dish['id'] ?>"
+                    data-href="<?= BASE_URL ?>?action=dish&id=<?= (int) $dish['id'] ?>"
                     data-category="<?= htmlspecialchars($dish['category'], ENT_QUOTES, 'UTF-8') ?>"
                     data-price="<?= $dish['price'] ?>"
                     data-old-price="<?= $dish['old_price'] ?>"
                     data-sold="<?= $dish['sold'] ?>"
                     data-rating="<?= $dish['rating'] ?>"
-                    data-search="<?= htmlspecialchars($dish['name'] . ' ' . $dish['desc'] . ' ' . $dish['category'], ENT_QUOTES, 'UTF-8') ?>">
-                    <div class="dish-thumb <?= $dish['tone'] ?>">
-                        <i class="bi <?= $dish['icon'] ?> dish-fallback"></i>
-                        <img src="<?= BASE_URL . $dish['image'] ?>" alt="<?= $dish['name'] ?>" loading="lazy"
+                    data-search="<?= htmlspecialchars($dish['name'] . ' ' . $dish['desc'], ENT_QUOTES, 'UTF-8') ?>">
+                    <div class="dish-thumb <?= htmlspecialchars($dish['tone'], ENT_QUOTES, 'UTF-8') ?>">
+                        <i class="bi <?= htmlspecialchars($dish['icon'], ENT_QUOTES, 'UTF-8') ?> dish-fallback"></i>
+                        <img src="<?= htmlspecialchars($dish['image'], ENT_QUOTES, 'UTF-8') ?>" alt="<?= htmlspecialchars($dish['name'], ENT_QUOTES, 'UTF-8') ?>" loading="lazy"
                             onerror="this.style.display='none'">
-                        <span class="dish-tag"><?= $dish['tag'] ?></span>
+                        <span class="dish-tag"><?= htmlspecialchars($dish['tag'], ENT_QUOTES, 'UTF-8') ?></span>
                         <button class="dish-fav" type="button" aria-label="Yêu thích">
                             <i class="bi bi-heart"></i>
                         </button>
                     </div>
                     <div class="dish-body">
-                        <span class="dish-category"><?= $dish['category'] ?></span>
-                        <h3 class="dish-name"><?= $dish['name'] ?></h3>
-                        <p class="dish-desc"><?= $dish['desc'] ?></p>
+                        <span class="dish-category"><?= htmlspecialchars($dish['category'], ENT_QUOTES, 'UTF-8') ?></span>
+                        <h3 class="dish-name">
+                            <a href="<?= BASE_URL ?>?action=dish&id=<?= (int) $dish['id'] ?>"><?= htmlspecialchars($dish['name'], ENT_QUOTES, 'UTF-8') ?></a>
+                        </h3>
+                        <p class="dish-desc"><?= htmlspecialchars($dish['desc'], ENT_QUOTES, 'UTF-8') ?></p>
                         <div class="dish-meta">
-                            <span><i class="bi bi-star-fill"></i> <?= $dish['rating'] ?></span>
-                            <span><i class="bi bi-bag-check"></i> <?= $dish['sold'] ?> đã bán</span>
+                            <span><i class="bi bi-star-fill"></i> <?= htmlspecialchars($dish['rating'], ENT_QUOTES, 'UTF-8') ?></span>
+                            <span><i class="bi bi-bag-check"></i> <?= (int) $dish['sold'] ?> đã bán</span>
                         </div>
                         <div class="dish-footer">
                             <div class="dish-price">
@@ -366,7 +259,7 @@ $steps = [
                                 data-id="<?= (int) $dish['id'] ?>"
                                 data-dish="<?= htmlspecialchars($dish['name'], ENT_QUOTES, 'UTF-8') ?>"
                                 data-price="<?= (int) $dish['price'] ?>"
-                                data-image="<?= htmlspecialchars(BASE_URL . $dish['image'], ENT_QUOTES, 'UTF-8') ?>"
+                                data-image="<?= htmlspecialchars($dish['image'], ENT_QUOTES, 'UTF-8') ?>"
                                 title="Thêm vào giỏ hàng"
                                 aria-label="Thêm <?= htmlspecialchars($dish['name'], ENT_QUOTES, 'UTF-8') ?> vào giỏ hàng">
                                 <i class="bi bi-plus-lg"></i>

@@ -62,6 +62,25 @@
                                     <td>
                                         <div class="fw-bold text-dark"><?= htmlspecialchars($item['ten_mon']) ?></div>
                                         <small class="text-muted"><?= htmlspecialchars($item['ten_danh_muc'] ?? '') ?></small>
+                                        <?php if (!empty($item['size_ten']) || !empty($item['topping_list']) || !empty($item['ghi_chu'])): ?>
+                                            <div class="small mt-1">
+                                                <?php if (!empty($item['size_ten'])): ?>
+                                                    <span class="badge bg-light text-dark border me-1">
+                                                        <i class="bi bi-rulers"></i> <?= htmlspecialchars($item['size_ten']) ?>
+                                                    </span>
+                                                <?php endif; ?>
+                                                <?php if (!empty($item['topping_list'])): ?>
+                                                    <span class="badge bg-light text-dark border me-1">
+                                                        <i class="bi bi-plus-circle"></i> <?= htmlspecialchars($item['topping_list']) ?>
+                                                    </span>
+                                                <?php endif; ?>
+                                                <?php if (!empty($item['ghi_chu'])): ?>
+                                                    <div class="text-muted fst-italic mt-1">
+                                                        <i class="bi bi-sticky"></i> <?= htmlspecialchars($item['ghi_chu']) ?>
+                                                    </div>
+                                                <?php endif; ?>
+                                            </div>
+                                        <?php endif; ?>
                                     </td>
                                     <td class="text-end"><?= format_price($item['don_gia']) ?></td>
                                     <td class="text-center">
@@ -136,15 +155,21 @@
 
                     <div class="mb-3">
                         <label for="trang_thai" class="form-label fw-semibold">Trạng thái đơn hàng:</label>
-                        <select name="trang_thai" id="trang_thai" class="form-select">
+                        <select name="trang_thai" id="trang_thai" class="form-select" <?= empty($nextStatuses) ? 'disabled' : '' ?>>
+                            <option value="" selected disabled><?= htmlspecialchars(order_status_label($order['trang_thai']), ENT_QUOTES, 'UTF-8') ?></option>
+                            <?php foreach ($nextStatuses as $nextStatus): ?>
+                                <option value="<?= htmlspecialchars($nextStatus, ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars(order_status_label($nextStatus), ENT_QUOTES, 'UTF-8') ?></option>
+                            <?php endforeach; ?>
+                            <!--
                             <option value="cho_xac_nhan" <?= $order['trang_thai'] === 'cho_xac_nhan' ? 'selected' : '' ?>>⏳ Chờ xác nhận</option>
                             <option value="dang_giao" <?= $order['trang_thai'] === 'dang_giao' ? 'selected' : '' ?>>🚚 Đang giao hàng</option>
                             <option value="hoan_thanh" <?= $order['trang_thai'] === 'hoan_thanh' ? 'selected' : '' ?>>✅ Đã hoàn thành</option>
                             <option value="huy" <?= $order['trang_thai'] === 'huy' ? 'selected' : '' ?>>❌ Đã hủy đơn</option>
+                            -->
                         </select>
                     </div>
 
-                    <button type="submit" class="btn btn-primary w-100">
+                    <button type="submit" class="btn btn-primary w-100" <?= empty($nextStatuses) ? 'disabled' : '' ?>>
                         <i class="bi bi-check2-circle me-1"></i> Lưu trạng thái
                     </button>
                 </form>
@@ -178,7 +203,8 @@
                 </div>
                 <div>
                     <label class="text-muted small d-block">Tài khoản đặt đơn:</label>
-                    <span class="small"><?= htmlspecialchars($order['ho_ten'] ?? $order['ten_khach_hang'] ?? '') ?> (<?= htmlspecialchars($order['email_khach_hang'] ?? $order['email'] ?? '') ?>)</span>
+                    <?php $emailAdmin = (string) ($order['email_khach_hang'] ?? $order['email'] ?? ''); ?>
+                    <span class="small"><?= htmlspecialchars($order['ho_ten'] ?? $order['ten_khach_hang'] ?? '', ENT_QUOTES, 'UTF-8') ?><?= $emailAdmin !== '' ? ' (' . htmlspecialchars($emailAdmin, ENT_QUOTES, 'UTF-8') . ')' : '' ?></span>
                 </div>
             </div>
         </div>
@@ -195,9 +221,32 @@
                 <div class="d-flex justify-content-between mb-2">
                     <span class="text-muted">Phương thức:</span>
                     <strong class="text-dark">
-                        <?= ($order['phuong_thuc'] ?? '') === 'chuyen_khoan' ? 'Chuyển khoản ngân hàng' : 'Tiền mặt khi nhận hàng (COD)' ?>
+                        <?php
+                        $phuongThuc = $order['phuong_thuc'] ?? '';
+                        echo htmlspecialchars(match ($phuongThuc) {
+                            'vnpay'        => 'Thanh toán online qua VNPay',
+                            'chuyen_khoan' => 'Chuyển khoản ngân hàng',
+                            default        => 'Tiền mặt khi nhận hàng (COD)',
+                        }, ENT_QUOTES, 'UTF-8');
+                        ?>
                     </strong>
                 </div>
+                <?php if ($phuongThuc === 'vnpay'): ?>
+                    <div class="d-flex justify-content-between mb-2">
+                        <span class="text-muted">Mã giao dịch:</span>
+                        <strong class="text-dark">
+                            <?= !empty($order['ma_giao_dich'])
+                                ? htmlspecialchars((string) $order['ma_giao_dich'], ENT_QUOTES, 'UTF-8')
+                                : 'Chưa có' ?>
+                        </strong>
+                    </div>
+                    <?php if (!empty($order['ngan_hang'])): ?>
+                        <div class="d-flex justify-content-between mb-2">
+                            <span class="text-muted">Ngân hàng / ví:</span>
+                            <strong class="text-dark"><?= htmlspecialchars((string) $order['ngan_hang'], ENT_QUOTES, 'UTF-8') ?></strong>
+                        </div>
+                    <?php endif; ?>
+                <?php endif; ?>
                 <div class="d-flex justify-content-between mb-2">
                     <span class="text-muted">Tình trạng:</span>
                     <?php if (($order['trang_thai_tt'] ?? '') === 'da_tt'): ?>
@@ -210,6 +259,25 @@
                     <span class="text-muted">Thời gian đặt:</span>
                     <small class="text-muted"><?= date('H:i d/m/Y', strtotime($order['ngay_dat'])) ?></small>
                 </div>
+
+                <?php if (($order['phuong_thuc'] ?? '') === 'chuyen_khoan' && ($order['trang_thai_tt'] ?? '') !== 'da_tt'): ?>
+                    <hr class="my-2">
+                    <p class="small text-muted mb-2">
+                        <?php if (!empty($order['bao_chuyen_khoan'])): ?>
+                            Khách báo đã chuyển khoản. Kiểm tra sao kê ngân hàng rồi bấm xác nhận bên dưới:
+                        <?php else: ?>
+                            Khách chưa báo đã chuyển khoản. Kiểm tra sao kê ngân hàng rồi bấm xác nhận bên dưới:
+                        <?php endif; ?>
+                    </p>
+                    <form method="post" action="<?= BASE_URL ?>?action=admin/orders/confirm-payment"
+                          onsubmit="return confirm('Xác nhận đã nhận tiền chuyển khoản cho đơn #<?= (int) $order['id'] ?>?');">
+                        <input type="hidden" name="_csrf_token" value="<?= htmlspecialchars(csrf_token(), ENT_QUOTES, 'UTF-8') ?>">
+                        <input type="hidden" name="id" value="<?= (int) $order['id'] ?>">
+                        <button type="submit" class="btn btn-success btn-sm w-100">
+                            <i class="bi bi-check2-circle"></i> Xác nhận đã nhận tiền
+                        </button>
+                    </form>
+                <?php endif; ?>
             </div>
         </div>
     </div>

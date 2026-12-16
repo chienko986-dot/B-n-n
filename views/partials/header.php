@@ -10,6 +10,7 @@ $currentAction = $_GET['action'] ?? '/';
 
     <title><?= $title ?? 'AnLaMe - Đặt món ngon online' ?></title>
     <meta name="description" content="AnLaMe - Đặt món ăn online, giao nhanh trong 20 phút. Hàng trăm món ngon chuẩn vị mỗi ngày.">
+    <link rel="icon" type="image/svg+xml" href="<?= BASE_URL ?>assets/images/anlame-mark.svg">
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -47,7 +48,7 @@ $currentAction = $_GET['action'] ?? '/';
         <nav class="navbar navbar-expand-xl main-nav">
             <div class="container">
                 <a class="navbar-brand" href="<?= BASE_URL ?>">
-                    <span class="brand-badge"><i class="bi bi-bowl-hot"></i></span>
+                    <img class="brand-badge" src="<?= BASE_URL ?>assets/images/anlame-mark.svg" alt="">
                     <span class="brand-text">An<span>LaMe</span></span>
                 </a>
 
@@ -73,6 +74,10 @@ $currentAction = $_GET['action'] ?? '/';
                             <a class="nav-link" href="#khuyen-mai">Khuyến mãi</a>
                         </li>
                         <li class="nav-item">
+                            <a class="nav-link <?= $currentAction === 'order-detail' ? 'active' : '' ?>"
+                               href="<?= BASE_URL ?>?action=order-detail">Tra cứu đơn hàng</a>
+                        </li>
+                        <li class="nav-item">
                             <a class="nav-link" href="#lien-he">Liên hệ</a>
                         </li>
                     </ul>
@@ -89,10 +94,13 @@ $currentAction = $_GET['action'] ?? '/';
                                     <i class="bi bi-speedometer2"></i><span>Quản trị (Admin)</span>
                                 </a>
                             <?php endif; ?>
-                            <span class="auth-user" title="<?= htmlspecialchars($_SESSION['user']['ho_ten'], ENT_QUOTES, 'UTF-8') ?>">
+                            <a class="auth-user" href="<?= BASE_URL ?>?action=account" title="Tài khoản của tôi">
                                 <i class="bi bi-person-circle"></i>
                                 <?= htmlspecialchars($_SESSION['user']['ho_ten'], ENT_QUOTES, 'UTF-8') ?>
-                            </span>
+                            </a>
+                            <a class="btn btn-login btn-sm d-flex align-items-center gap-1" href="<?= BASE_URL ?>?action=orders" title="Đơn hàng của tôi">
+                                <i class="bi bi-receipt"></i><span>Đơn hàng</span>
+                            </a>
                             <form class="logout-form" method="post" action="<?= BASE_URL ?>?action=logout">
                                 <input type="hidden" name="_csrf_token" value="<?= htmlspecialchars(csrf_token(), ENT_QUOTES, 'UTF-8') ?>">
                                 <button class="btn btn-login" type="submit">

@@ -14,14 +14,18 @@ $don     = $donHang['donhang'];
 $chiTiet = $donHang['chi_tiet'];
 $tong    = (float) $don['tong_thanh_toan'];
 
-// Trang thai don hang bang tieng Viet
-$trangThai = [
-    'cho_xac_nhan' => ['Đã tiếp nhận', 'bi-clock-history', 'warning'],
-    'dang_giao'    => ['Đang giao hàng', 'bi-truck', 'info'],
-    'hoan_thanh'   => ['Hoàn thành', 'bi-check-circle-fill', 'success'],
-    'huy'          => ['Đã hủy', 'bi-x-circle-fill', 'danger'],
-];
-$status = $trangThai[$don['trang_thai']] ?? $trangThai['cho_xac_nhan'];
+// Phuong thuc thanh toan (tu bang THANHTOAN, join trong findByMaDon)
+$phuongThuc    = (string) ($don['phuong_thuc'] ?? 'tien_mat');
+$laChuyenKhoan = $phuongThuc === 'chuyen_khoan';
+
+$daThanhToan = ($don['trang_thai_thanh_toan'] ?? '') === 'da_tt';
+
+// Trang thai don hang (nguon duy nhat: order_status_display - trung voi API poll)
+$status = order_status_display($don['trang_thai'], $phuongThuc, $daThanhToan);
+
+// Chuyen khoan: chi coi la "dat hang thanh cong" khi admin da xac nhan nhan tien
+// va don van o buoc dau (neu admin da day trang thai don thi hien trang thai that)
+$choXacNhanThanhToan = order_awaiting_payment_confirm($don['trang_thai'], $phuongThuc, $daThanhToan);
 ?>
 
 <section class="section shop-page">
@@ -29,18 +33,31 @@ $status = $trangThai[$don['trang_thai']] ?? $trangThai['cho_xac_nhan'];
 
         <!-- ================= BANNER THANH CONG ================= -->
         <div class="success-hero">
-            <span class="success-icon"><i class="bi bi-check2-all"></i></span>
-            <h1>Đặt hàng thành công!</h1>
-            <p>Cảm ơn bạn đã tin tưởng AnLaMe. Đơn hàng của bạn đã được tiếp nhận và đang được chuẩn bị.</p>
+            <?php if ($choXacNhanThanhToan): ?>
+                <span class="success-icon"><i class="bi bi-hourglass-split"></i></span>
+                <h1>Đơn hàng chờ xác nhận thanh toán!</h1>
+                <p>
+                    Đơn đã được ghi nhận. Bạn chuyển khoản theo mã QR bên dưới,
+                    cửa hàng xác nhận đã nhận tiền thì đơn hàng mới được xác nhận và bắt đầu chuẩn bị món.
+                </p>
+            <?php else: ?>
+                <span class="success-icon"><i class="bi bi-check2-all"></i></span>
+                <h1>Đặt hàng thành công!</h1>
+                <p>Cảm ơn bạn đã tin tưởng AnLaMe. Đơn hàng của bạn đã được tiếp nhận và đang được chuẩn bị.</p>
+            <?php endif; ?>
 
             <div class="success-order-code">
                 <span>Mã đơn hàng</span>
                 <strong><?= htmlspecialchars($don['ma_don'], ENT_QUOTES, 'UTF-8') ?></strong>
             </div>
 
-            <span class="status-badge status-<?= $status[2] ?>">
-                <i class="bi <?= $status[1] ?>"></i> <?= $status[0] ?>
-            </span>
+                <span class="status-badge status-<?= $status[2] ?>"
+                      data-order-ma="<?= htmlspecialchars($don['ma_don'], ENT_QUOTES, 'UTF-8') ?>"
+                      data-order-tt="<?= $daThanhToan ? '1' : '0' ?>"
+                      data-order-label="<?= htmlspecialchars($status[0], ENT_QUOTES, 'UTF-8') ?>"
+                      data-order-reload="1">
+                    <i class="bi <?= $status[1] ?>"></i> <?= $status[0] ?>
+                </span>
         </div>
 
         <div class="success-layout">
@@ -66,13 +83,15 @@ $status = $trangThai[$don['trang_thai']] ?? $trangThai['cho_xac_nhan'];
                             <strong><?= htmlspecialchars($don['so_dien_thoai'], ENT_QUOTES, 'UTF-8') ?></strong>
                         </div>
                     </li>
-                    <li>
-                        <i class="bi bi-envelope-fill"></i>
-                        <div>
-                            <small>Email</small>
-                            <strong><?= htmlspecialchars($don['email'], ENT_QUOTES, 'UTF-8') ?></strong>
-                        </div>
-                    </li>
+                    <?php if (!empty($don['email'])): ?>
+                        <li>
+                            <i class="bi bi-envelope-fill"></i>
+                            <div>
+                                <small>Email</small>
+                                <strong><?= htmlspecialchars($don['email'], ENT_QUOTES, 'UTF-8') ?></strong>
+                            </div>
+                        </li>
+                    <?php endif; ?>
                     <li>
                         <i class="bi bi-geo-alt-fill"></i>
                         <div>
@@ -85,6 +104,13 @@ $status = $trangThai[$don['trang_thai']] ?? $trangThai['cho_xac_nhan'];
                         <div>
                             <small>Thời gian đặt</small>
                             <strong><?= date('d/m/Y H:i', strtotime($don['ngay_dat'])) ?></strong>
+                        </div>
+                    </li>
+                    <li>
+                        <i class="bi <?= $laChuyenKhoan ? 'bi-bank' : 'bi-cash-coin' ?>"></i>
+                        <div>
+                            <small>Hình thức thanh toán</small>
+                            <strong><?= $laChuyenKhoan ? 'Chuyển khoản ngân hàng (QR)' : 'Thanh toán khi nhận hàng (COD)' ?></strong>
                         </div>
                     </li>
                     <?php if (!empty($don['ghi_chu'])): ?>
@@ -111,6 +137,19 @@ $status = $trangThai[$don['trang_thai']] ?? $trangThai['cho_xac_nhan'];
                             <span class="order-line-qty"><?= (int) $mon['so_luong'] ?>×</span>
                             <span class="order-line-name">
                                 <?= htmlspecialchars($mon['ten_mon'], ENT_QUOTES, 'UTF-8') ?>
+                                <?php if (!empty($mon['size_ten']) || !empty($mon['topping_list']) || !empty($mon['ghi_chu'])): ?>
+                                    <small class="order-line-opts">
+                                        <?php if (!empty($mon['size_ten'])): ?>
+                                            <i class="bi bi-rulers"></i> <?= htmlspecialchars($mon['size_ten'], ENT_QUOTES, 'UTF-8') ?>
+                                        <?php endif; ?>
+                                        <?php if (!empty($mon['topping_list'])): ?>
+                                            <i class="bi bi-plus-circle"></i> <?= htmlspecialchars($mon['topping_list'], ENT_QUOTES, 'UTF-8') ?>
+                                        <?php endif; ?>
+                                        <?php if (!empty($mon['ghi_chu'])): ?>
+                                            <i class="bi bi-sticky"></i> <?= htmlspecialchars($mon['ghi_chu'], ENT_QUOTES, 'UTF-8') ?>
+                                        <?php endif; ?>
+                                    </small>
+                                <?php endif; ?>
                                 <small><?= format_price($mon['don_gia']) ?></small>
                             </span>
                             <span class="order-line-total"><?= format_price($mon['thanh_tien']) ?></span>
@@ -136,15 +175,46 @@ $status = $trangThai[$don['trang_thai']] ?? $trangThai['cho_xac_nhan'];
                     <strong><?= format_price($tong) ?></strong>
                 </div>
 
-                <p class="summary-note">
-                    <i class="bi bi-cash-coin"></i>
-                    Thanh toán khi nhận hàng.
-                </p>
+                <?php if ($phuongThuc === 'vnpay'): ?>
+                    <p class="summary-note">
+                        <i class="bi <?= $daThanhToan ? 'bi-credit-card-2-front' : 'bi-exclamation-circle' ?>"></i>
+                        <?php if ($daThanhToan): ?>
+                            Đã thanh toán online qua VNPay
+                            <?php if (!empty($don['ma_giao_dich'])): ?>
+                                · Mã giao dịch <?= htmlspecialchars((string) $don['ma_giao_dich'], ENT_QUOTES, 'UTF-8') ?>
+                            <?php endif; ?>
+                        <?php else: ?>
+                            Bạn chưa hoàn tất thanh toán online.
+                            <a href="<?= BASE_URL ?>?action=vnpay-pay&ma_don=<?= urlencode($don['ma_don']) ?>" class="fw-bold">Thanh toán lại</a>.
+                        <?php endif; ?>
+                    </p>
+                <?php elseif ($phuongThuc === 'chuyen_khoan'): ?>
+                    <p class="summary-note">
+                        <i class="bi bi-bank"></i>
+                        <?php if ($choXacNhanThanhToan): ?>
+                            Quét mã QR bên dưới để chuyển khoản. Cửa hàng xác nhận đã nhận tiền thì đơn mới được xác nhận.
+                        <?php else: ?>
+                            Đã được xác nhận chuyển khoản. Cảm ơn bạn!
+                        <?php endif; ?>
+                    </p>
+
+                    <?php if ($choXacNhanThanhToan): ?>
+                        <?php require PATH_VIEW . 'partials/qr-transfer.php'; ?>
+                    <?php endif; ?>
+                <?php else: ?>
+                    <p class="summary-note">
+                        <i class="bi bi-cash-coin"></i>
+                        Thanh toán khi nhận hàng.
+                    </p>
+                <?php endif; ?>
             </div>
         </div>
 
         <!-- ================= CAC NUT HANH DONG ================= -->
         <div class="success-actions">
+            <a href="<?= BASE_URL ?>?action=order-detail&ma_don=<?= urlencode($don['ma_don']) ?>" class="btn btn-ghost btn-lg">
+                <i class="bi bi-receipt"></i> Xem chi tiết đơn hàng
+            </a>
             <a href="<?= BASE_URL ?>" class="btn btn-brand btn-lg">
                 <i class="bi bi-house-door"></i> Về trang chủ
             </a>

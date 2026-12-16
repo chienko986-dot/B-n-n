@@ -12,6 +12,10 @@
             <label class="form-label" for="ho_ten">Họ và tên</label>
             <input class="form-control auth-input mb-3" id="ho_ten" name="ho_ten" autocomplete="name"
                 maxlength="150" required value="<?= htmlspecialchars($name, ENT_QUOTES, 'UTF-8') ?>">
+            <label class="form-label" for="so_dien_thoai">Số điện thoại <span class="text-muted">(tự điền khi đặt hàng)</span></label>
+            <input class="form-control auth-input mb-3" id="so_dien_thoai" name="so_dien_thoai" type="tel"
+                autocomplete="tel" maxlength="20" placeholder="0901234567"
+                value="<?= htmlspecialchars($phone, ENT_QUOTES, 'UTF-8') ?>">
             <label class="form-label" for="email">Email</label>
             <input class="form-control auth-input mb-3" id="email" name="email" type="email"
                 autocomplete="email" maxlength="255" required value="<?= htmlspecialchars($email, ENT_QUOTES, 'UTF-8') ?>">
