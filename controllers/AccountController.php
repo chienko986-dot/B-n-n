@@ -170,6 +170,27 @@ class AccountController
         require PATH_VIEW_MAIN;
     }
 
+    /** Huy don cua chinh khach hang khi quan chua nhan don. */
+    public function cancelOrder()
+    {
+        if (!$this->canAccess('orders')) {
+            return;
+        }
+
+        $id = (int) ($_POST['id'] ?? 0);
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST' || !is_valid_csrf_token($_POST['_csrf_token'] ?? null)) {
+            set_flash('error', 'Phiên làm việc đã hết hạn. Vui lòng tải lại trang và thử lại.');
+        } elseif ($id <= 0) {
+            set_flash('error', 'Đơn hàng không hợp lệ.');
+        } elseif ((new OrderModel())->cancelByCustomer($id, (int) $_SESSION['user']['id'])) {
+            set_flash('success', 'Đơn hàng đã được hủy.');
+        } else {
+            set_flash('error', 'Không thể hủy đơn hàng. Quán có thể đã nhận đơn hoặc đơn hàng không thuộc về bạn.');
+        }
+
+        redirect_to(BASE_URL . ($id > 0 ? '?action=order-detail&id=' . $id : '?action=orders'));
+    }
+
     /**
      * Chi tiet 1 don hang: GET ?action=order-detail&id=...
      * Chi xem duoc don cua chinh minh.
