@@ -96,6 +96,16 @@ $choXacNhanThanhToan = $don
                       data-order-reload="1">
                     <i class="bi <?= $status[1] ?>"></i> <?= $status[0] ?>
                 </span>
+                <?php if (($don['trang_thai'] ?? '') === 'cho_xac_nhan'
+                    && !empty($_SESSION['user']['id'])
+                    && (int) $_SESSION['user']['id'] === (int) ($don['nguoidung_id'] ?? 0)): ?>
+                    <form method="post" action="<?= BASE_URL ?>?action=order-cancel" class="mt-3"
+                          onsubmit="return confirm('Bạn chắc chắn muốn hủy đơn hàng này?');">
+                        <input type="hidden" name="_csrf_token" value="<?= htmlspecialchars(csrf_token(), ENT_QUOTES, 'UTF-8') ?>">
+                        <input type="hidden" name="id" value="<?= (int) $don['id'] ?>">
+                        <button type="submit" class="btn btn-outline-danger"><i class="bi bi-x-circle"></i> Hủy đơn hàng</button>
+                    </form>
+                <?php endif; ?>
             </div>
 
             <div class="success-layout">

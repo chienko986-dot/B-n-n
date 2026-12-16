@@ -22,6 +22,7 @@ match ($action) {
     'account-update'        => $isPost ? (new AccountController)->updateProfile()   : redirect_to(BASE_URL . '?action=account'),
     'account-password'      => $isPost ? (new AccountController)->changePassword()  : redirect_to(BASE_URL . '?action=account'),
     'orders'                => (new AccountController)->orders(),
+    'order-cancel'          => $isPost ? (new AccountController)->cancelOrder() : redirect_to(BASE_URL . '?action=orders'),
     'order-detail'          => (isset($_GET['ma_don']) || !isset($_GET['id']))
                                     ? (new CheckoutController)->detail()
                                     : (new AccountController)->orderDetail(),

@@ -588,6 +588,17 @@ class OrderModel extends BaseModel
         return $stmt->fetchAll();
     }
 
+    /** Hủy đơn theo yêu cầu khách hàng, chỉ khi đơn còn chờ quán xác nhận. */
+    public function cancelByCustomer($orderId, $userId)
+    {
+        $stmt = $this->pdo->prepare(
+            "UPDATE DONHANG SET trang_thai = 'huy'
+             WHERE id = ? AND nguoidung_id = ? AND trang_thai = 'cho_xac_nhan'"
+        );
+        $stmt->execute([(int) $orderId, (int) $userId]);
+        return $stmt->rowCount() === 1;
+    }
+
     public function getAllowedNextStatuses($currentStatus)
     {
         $transitions = [
