@@ -101,6 +101,14 @@ $phuongThucNhan = [
                             <a href="<?= BASE_URL ?>?action=order-detail&id=<?= (int) $don['id'] ?>" class="btn btn-brand btn-sm">
                                 <i class="bi bi-eye"></i> Xem chi tiết
                             </a>
+                            <?php if (($don['trang_thai'] ?? '') === 'cho_xac_nhan'): ?>
+                                <form method="post" action="<?= BASE_URL ?>?action=order-cancel" class="d-inline"
+                                      onsubmit="return confirm('Bạn chắc chắn muốn hủy đơn hàng này?');">
+                                    <input type="hidden" name="_csrf_token" value="<?= htmlspecialchars(csrf_token(), ENT_QUOTES, 'UTF-8') ?>">
+                                    <input type="hidden" name="id" value="<?= (int) $don['id'] ?>">
+                                    <button type="submit" class="btn btn-outline-danger btn-sm"><i class="bi bi-x-circle"></i> Hủy đơn</button>
+                                </form>
+                            <?php endif; ?>
                             <?php if ($don['trang_thai'] === 'hoan_thanh'): ?>
                                 <span class="order-done-note"><i class="bi bi-check-circle"></i> Cảm ơn bạn đã ủng hộ!</span>
                             <?php endif; ?>
